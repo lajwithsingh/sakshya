@@ -434,21 +434,6 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
   const caption = preview || (interim
     ? [!turnBoundary.current && currentLine?.speaker === 'doctor' ? currentLine.text : '', interim].filter(Boolean).join(' ')
     : spokenLine?.text);
-  const drawerTranscriptLines = conversation
-    .filter(line => line.speaker !== 'system' && line.text.trim())
-    .map(line => line.text.trim());
-  const liveCaption = caption?.trim();
-  if (liveCaption) {
-    const lastLine = drawerTranscriptLines.at(-1);
-    if (lastLine && (liveCaption.startsWith(lastLine) || lastLine.startsWith(liveCaption))) {
-      drawerTranscriptLines[drawerTranscriptLines.length - 1] = liveCaption;
-    } else if (liveCaption !== lastLine) {
-      drawerTranscriptLines.push(liveCaption);
-    }
-  }
-  const drawerTranscript = drawerTranscriptLines.slice(-5).flatMap(line=>Array.from(new Intl.Segmenter(undefined,{granularity:'sentence'}).segment(line),part=>part.segment.trim()))
-    .filter(Boolean)
-    .slice(-4);
   const lastOfficer = conversation.findLast(line => line.speaker === 'doctor' && line.id > draftAfter);
   const draftText = interim && currentLine?.speaker !== 'doctor' ? interim : (lastOfficer?.text ?? '') + ' ' + interim;
   const phrases = callActive ? draftPhrases(draftText) : [];
@@ -475,11 +460,16 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
         <span className="voice-blob" data-state={voiceState} aria-hidden="true"><VoiceSculpture/></span>
         {callActive&&!muted&&<svg className="mic-wave antara-side-wave" viewBox="0 0 200 200" aria-hidden="true"><circle className="mic-baseline" cx="100" cy="100" r="94"/><path ref={drawerMicWave} className="mic-samples"/></svg>}
       </button>
-      <div className="antara-side-copy"><h3>{callActive?copy[muted&&dashboard.connection==='live'?'micOff':connectionCopy[dashboard.connection]]:copy['dashboardVoiceTitle']}</h3>{callActive||!!drawerTranscript.length?<div className="antara-side-transcript" aria-live="polite">{drawerTranscript.length?drawerTranscript.map((sentence,index)=><p key={`${index}-${sentence}`} data-current={index===drawerTranscript.length-1} dir="auto">{sentence}</p>):<p data-current="true">{copy[connectionCopy[dashboard.connection]]}</p>}</div>:<p dir="auto">{copy['conversationHint']??'Click the blob to speak, or type a request below.'}</p>}</div>
+      <div className="antara-side-copy">
+        <p className="studio-title">{callActive ? copy[muted && dashboard.connection === 'live' ? 'micOff' : connectionCopy[dashboard.connection]] : copy['dashboardVoiceTitle']}</p>
+        {callActive ? <section className="current-turn" aria-live="polite">
+          {caption && <small>{copy['callSpeaker_' + (preview || interim ? 'doctor' : spokenLine?.speaker)]}</small>}
+          <div className="caption-tail"><p dir="auto">{caption}</p></div>
+        </section> : <p className="studio-hint">{copy['conversationHint']}</p>}
+      </div>
       <VoiceCapturePanel/>
       <form className="assistant-composer antara-side-composer" onSubmit={event=>{event.preventDefault();void sendTypedFallback();}}><input aria-label={copy['askAboutPage']} placeholder={copy['askAntara']} value={typedText} onChange={event=>setTypedText(event.target.value)}/><button className="primary-action" disabled={!typedText.trim()||voiceState==='connecting'}>{copy['chatSend']}</button></form>
-      <div className="antara-side-suggestions" aria-label="Suggested requests"><span>Try asking Antara</span><div><button type="button" onClick={()=>setTypedText('Summarise this page')}>Summarise this page</button><button type="button" onClick={()=>setTypedText('What should I complete next?')}>What should I complete next?</button></div></div>
-      {callActive&&<div className="antara-side-actions">{muteControl}<button type="button" onClick={()=>void stopCall()}>{copy['callEnd']}</button></div>}
+      {callActive&&<div className="studio-actions antara-side-actions">{muteControl}<button type="button" className="end-call" onClick={()=>void stopCall()}>{copy['callEnd']}</button></div>}
     </section>
   </SideDrawer>:null;
   const groups = [...new Set(links.map(item => navGroup[item.icon]))];

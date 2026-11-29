@@ -177,7 +177,7 @@
 .antara-side-panel{display:grid;justify-items:center;align-content:start;gap:20px;min-height:100%;padding:0 0 18px;text-align:center}
 .hospital-workspace .antara-side-blob.sculpture-plinth{display:block;width:226px;height:auto;margin:0;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer}
 .hospital-workspace .antara-side-wave{inset:-8%;width:116%;height:116%;opacity:.46;filter:drop-shadow(0 0 8px rgba(67,88,213,.18))}.hospital-workspace .antara-side-wave[data-signal]{opacity:1}.hospital-workspace .antara-side-wave .mic-baseline{stroke:#b7c0f7;stroke-width:1.8}.hospital-workspace .antara-side-wave .mic-samples{stroke:#4358d5;stroke-width:3.2}
-.antara-side-copy{display:grid;justify-items:center;gap:6px;width:100%}.antara-side-copy .studio-title{margin:0}.antara-side-copy .studio-hint{margin:0}.antara-side-copy .current-turn{width:100%;max-width:none;margin:0;padding:0}
+.antara-side-copy{display:grid;justify-items:center;gap:6px;width:100%}.antara-side-copy .studio-title{margin:0;font-size:1.75rem}.antara-side-copy .caption-tail{font-size:1rem}.antara-side-copy .studio-hint{margin:0}.antara-side-copy .current-turn{width:100%;max-width:none;margin:0;padding:0}
 .antara-side-composer{box-sizing:border-box;width:100%;max-width:none;margin:0}.antara-side-composer input{min-width:0}.antara-side-composer button{min-width:64px}
 .antara-side-actions.studio-actions{margin:0}.antara-side-actions .end-call{border-color:#e4bcbc;color:#a92d27}
 @media(prefers-reduced-motion:reduce){.hospital-workspace .antara-side-wave .mic-samples{display:none}.hospital-workspace .antara-side-wave[data-signal] .mic-baseline{stroke:#4358d5;stroke-width:3}}

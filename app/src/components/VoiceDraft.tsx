@@ -2,11 +2,11 @@ import {CaptureMarker,capturedValue,type CaptureItem} from './VoiceCapture.tsx';
 import {useLayoutEffect,useRef,useState} from 'react';
 import {getPath} from '../../../src/engine/rules.ts';
 import {setPath} from '../../../server/records/sections.ts';
-import {fieldProblem} from '../../../server/records/fieldValidation.ts';
+import {fieldProblem,fieldWarning} from '../../../server/records/fieldValidation.ts';
 import {reassessmentPath,type FormField} from '../../../server/records/formFields.ts';
 import type {FieldReview} from '../data/fieldReview.ts';
 
-type DraftResult={ok:boolean;code:string};
+type DraftResult={ok:boolean;code:string;output?:Record<string,unknown>};
 export type DraftCapture={path:string;value:unknown;scope:string;quote:string;result?:DraftResult};
 export function VoiceDraft({kind,scope,fields,details,change,review,arrival,patient,visit,reveal}:{
   patient:string;visit:string;reveal:(path:string)=>void;
@@ -31,7 +31,8 @@ export function VoiceDraft({kind,scope,fields,details,change,review,arrival,pati
       const next=review.change(field,getPath(details,field.path),data.value,true,data.quote);
       change(field,next);
       if(next!==data.value)reveal(field.path);
-      data.result={ok:true,code:next===data.value?'DRAFT_FIELD_ENTERED':'RESOLVE_FIELD_CONFLICT'};
+      const warning=next===data.value?fieldWarning(field,proposed,arrival):'';
+      data.result={ok:true,code:next===data.value?'DRAFT_FIELD_ENTERED':'RESOLVE_FIELD_CONFLICT',...(warning?{output:{plausibility_warning:warning}}:{})};
     }
     element.addEventListener('antara-draft-entry',capture);
     return ()=>element.removeEventListener('antara-draft-entry',capture);

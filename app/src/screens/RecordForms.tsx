@@ -8,7 +8,7 @@ import type { FormField } from '../../../server/records/formFields.ts';
 import {VoiceDraft} from '../components/VoiceDraft.tsx';
 import {useFieldReview, readingText, type FieldReview} from '../data/fieldReview.ts';
 import {reassessmentPath,validFormValue} from '../../../server/records/formFields.ts';
-import {fieldIssues} from '../data/recordValidation.ts';
+import {fieldIssues,fieldWarning} from '../data/recordValidation.ts';
 import type { CaseSummary, VisitPlace } from '../../../server/records/types.ts';
 import './caseDetails.css';
 
@@ -76,8 +76,10 @@ export function FormFieldInput({field,value,change,copy,review,onLater,arrival}:
   const accept=(chosen:unknown)=>{review?.resolve(field,chosen);change(chosen);setAt('');};
   const assessedAt=Date.parse(at+'+05:30');
   const arrived=arrival?Date.parse(/(?:Z|[+-]\d\d:\d\d)$/i.test(arrival)?arrival:arrival+'+05:30'):NaN;
-  return <div className="clinical-entry" data-conflict={entry?.pending||undefined} data-dictated={entry?.pending?readingText(entry.spoken):undefined}>
+  const warning=fieldWarning(field,setFieldValue({},field.path,value),arrival);
+  return <div className="clinical-entry" data-conflict={entry?.pending||undefined} data-dictated={entry?.pending?readingText(entry.spoken):undefined} data-warning={warning||undefined}>
     <FieldControl field={field} value={value} change={next=>change(review?review.change(field,value,next):next)} copy={copy}/>
+    {warning&&!entry?.pending&&<p className="field-warning" role="status">{warning}</p>}
     {(field.guidance||!!field.ruleReferences?.length)&&<details className="field-guidance"><summary>Field guidance</summary>
       {field.guidance?<><p>{field.guidance.meaning} {field.guidance.capture}</p><a href={field.guidance.reference.url} target="_blank" rel="noreferrer">{field.guidance.reference.title} · {field.guidance.reference.passage}</a></>
         :<><p>{field.question||field.label}</p>{field.ruleReferences?.map((ref,i)=><p key={i}><a href={ref.url} target="_blank" rel="noreferrer">{ref.title}{ref.pinpoint?' · '+ref.pinpoint:''}</a>{!ref.verified&&' · Citation awaiting review'}</p>)}</>}

@@ -1,7 +1,7 @@
 import { formSections } from '../../src/workspaceContext.ts';
 import { getEditableFieldCapabilities, getFormFields, groupFor } from '../records/formFields.ts';
 import { numbersIn } from '../../src/engine/evidence.ts';
-import { fieldProblem } from '../records/fieldValidation.ts';
+import { fieldProblem, fieldWarning } from '../records/fieldValidation.ts';
 import { setPath } from '../records/sections.ts';
 import { clinicalWorkflows, isWorkflow, loadClinicalRules } from '../records/workflows.ts';
 import { getWorkflowFieldGuidance } from '../records/fieldGuidance.ts';
@@ -348,7 +348,14 @@ export function createRecordToolGateway(options: GatewayOptions) {
       brief={ref:randomUUID(),cursor:history.length,fingerprint,fields:[...supported.values()],
         ...(opening?{opening}:{caseRef:ref as string})};
     }
+    const arrival=getPath(projected,'encounter.arrived_at');
+    const plausibilityWarnings=[...supported.keys()].flatMap(path=>{
+      const field=form.find(candidate=>candidate.path===path);
+      const warning=field?fieldWarning(field,projected,typeof arrival==='string'?arrival:undefined,Date.parse(options.now())):'';
+      return warning?[{field_path:path,plausibility_warning:warning}]:[];
+    });
     return finish(name,args,'allowed','DRAFT_READY',resolved?.caseId??null,{
+      ...(plausibilityWarnings.length?{plausibility_warnings:plausibilityWarnings}:{}),
       review_ref:brief.ref, supported_fields:[...supported.keys()], previously_filled:[...previouslyFilled],unsupported_fields:[...unsupported],
       outstanding_fields:safeGaps(projected,rules,'en').flatMap(g=>g.field_paths),
       next_action:'Call save_reviewed_brief now. Do not read back or ask for confirmation. After saving, ask only one unresolved field absent from the original evidence.',

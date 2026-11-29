@@ -1,1 +1,1 @@
-export { fieldIssues, fieldProblem } from '../../../server/records/fieldValidation.ts';
+export { fieldIssues, fieldProblem, fieldWarning } from '../../../server/records/fieldValidation.ts';

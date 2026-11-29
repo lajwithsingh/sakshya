@@ -319,7 +319,12 @@ export async function startGeminiLive(
     priorEntries.set(input,value);
     const row=input.closest('.form-row')?.querySelector('header strong')?.textContent?.trim()??'';
     const conflict=wrapper?.closest<HTMLElement>('[data-conflict="true"]');
-    socket.send(JSON.stringify({type:'manual_field_review',path,column:[row,column].filter(Boolean).join(' · '),value,previous,dictated:conflict?.dataset['dictated']}));
+    // Wait for the form to re-render so its plausibility warning for the new value is available.
+    setTimeout(()=>{
+      if(closedByClient || socket.readyState!==WebSocket.OPEN)return;
+      const warning=wrapper?.closest<HTMLElement>('.clinical-entry')?.dataset['warning']?.slice(0,300);
+      socket.send(JSON.stringify({type:'manual_field_review',path,column:[row,column].filter(Boolean).join(' · '),value,previous,dictated:conflict?.dataset['dictated'],...(warning?{warning}:{})}));
+    },60);
   }
   document.addEventListener('focusin',rememberEntry,true);
   document.addEventListener('input',reviewAfterTyping,true);

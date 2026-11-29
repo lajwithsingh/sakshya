@@ -64,6 +64,7 @@
 .field-conflict{display:grid;gap:.55rem;padding:.75rem 1rem;border:1px solid #dfb66c;border-radius:.55rem;background:#fffaf1;color:#432f15}
 .field-conflict p{margin:0;overflow-wrap:anywhere}
 .field-conflict>div{display:flex;flex-wrap:wrap;gap:.45rem}
+.field-warning{margin:.35rem 0 0;padding:.45rem .7rem;border-left:3px solid #d99a2b;border-radius:0 .4rem .4rem 0;background:#fffaf1;color:#5c3d0e;font-size:.82rem;line-height:1.4;overflow-wrap:anywhere}
 .field-conflict button{width:fit-content;overflow-wrap:anywhere;max-width:100%}
 
 .voice-capture-panel{display:grid;gap:.6rem;min-width:0;text-align:left;width:100%;font:inherit}

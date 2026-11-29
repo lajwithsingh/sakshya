@@ -1,0 +1,164 @@
+{
+  "form_id": "dog_bite",
+  "version": "1.0.0",
+  "title": "Dog-bite medico-legal report (Punjab, Haryana, Chandigarh — Rajwinder Kaur)",
+  "status": "draft_pending_faculty_review",
+  "reviewed_by": null,
+  "effective_from": "2026-11-28",
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-11-27",
+      "change": "Initial dog-bite rule set for Punjab, Haryana, and Chandigarh per Rajwinder Kaur (P&H HC, 18 Aug 2023). Legal pinpoints verified:false until forensic faculty review."
+    }
+  ],
+  "vocab": {
+    "side_exempt_regions": ["nose", "chin"],
+    "size_exempt_types": ["fracture", "burn", "other"],
+    "depth_required_types": ["laceration", "puncture_wound", "incised_wound", "stab_wound"],
+    "region": [
+      "scalp", "forehead", "face", "cheek", "nose", "lip", "chin", "ear", "neck",
+      "shoulder", "arm", "forearm", "wrist", "hand", "finger", "chest", "abdomen",
+      "back", "buttock", "thigh", "knee", "leg", "calf", "ankle", "foot", "other"
+    ],
+    "side": ["left", "right", "midline", "bilateral"],
+    "type": ["puncture_wound", "laceration", "abrasion", "contusion", "incised_wound", "other"],
+    "depth_desc": ["superficial", "skin_deep", "subcutaneous", "muscle_deep", "bone_deep"],
+    "nature": ["simple", "grievous", "dangerous_to_life", "kept_under_observation", "opinion_reserved"],
+    "weapon": ["animal_bite", "blunt", "sharp", "other"],
+    "bns116_clause": ["a", "b", "c", "d", "e", "f", "g", "h"]
+  },
+  "sources": {
+    "PH-HC-RAJWINDER": {
+      "title": "Rajwinder Kaur v State of Haryana & Ors (Punjab & Haryana HC, 18 Aug 2023) — dog-bite tooth-mark and avulsion compensation criteria (Punjab, Haryana, Chandigarh only)",
+      "date": "2023-08-18",
+      "url": "docs/research/MLC_Voice_moat_and_patient_tracks.md",
+      "source_type": "court_order"
+    },
+    "SOP-RISHIKESH": {
+      "title": "AIIMS Rishikesh Medico-legal Manual 2025, 'SOP Medico-legal Case'",
+      "date": "2025",
+      "url": "https://aiimsrishikesh.edu.in/images/upload_documents/MLC%20SOP.pdf",
+      "source_type": "hospital_sop"
+    },
+    "TEAM-SAFETY": {
+      "title": "MLC Voice safety rule (missing-wound guard); see docs/BLUEPRINT.md section 10",
+      "date": "2026-11-27",
+      "url": "docs/BLUEPRINT.md",
+      "source_type": "team_safety_rule"
+    }
+  },
+  "rules": [
+    {
+      "id": "R-DB-C01",
+      "scope": "case",
+      "severity": "block",
+      "title": "Total tooth-mark / bite count or explicit 'no other injuries'",
+      "assert": {
+        "or": [
+          { "!=": [{ "var": "stated_injury_count" }, null] },
+          { "===": [{ "var": "no_other_injuries_statement" }, true] }
+        ]
+      },
+      "message": "State the total tooth-mark/bite wound count or confirm there are no other injuries.",
+      "gap_question": {
+        "en": "How many tooth marks or bite wounds are there in total, or are there no other injuries?",
+        "hi-Latn": "Kul kitne tooth marks ya bite wounds hain, ya aur koi injury nahi hai?"
+      },
+      "citations": [
+        { "source": "PH-HC-RAJWINDER", "pinpoint": "Tooth-mark count basis (Punjab, Haryana, Chandigarh)", "verified": false },
+        { "source": "TEAM-SAFETY", "verified": true }
+      ]
+    },
+    {
+      "id": "R-DB-C02",
+      "scope": "case",
+      "severity": "block",
+      "title": "Stated bite/tooth-mark count matches the wound table",
+      "when": { "!=": [{ "var": "stated_injury_count" }, null] },
+      "assert": { "===": [{ "var": "stated_injury_count" }, { "var": "wound_count" }] },
+      "message": "You said {stated_injury_count} injuries; the table has {wound_count}. Record every tooth mark or update the count.",
+      "gap_question": {
+        "en": "You stated {stated_injury_count} injuries but {wound_count} are recorded. Which tooth mark or bite wound is missing?",
+        "hi-Latn": "Aapne {stated_injury_count} bataye par table mein {wound_count} hain. Kaunsa tooth mark baaki hai?"
+      },
+      "citations": [
+        { "source": "PH-HC-RAJWINDER", "pinpoint": "Each tooth mark counted", "verified": false },
+        { "source": "TEAM-SAFETY", "verified": true }
+      ]
+    },
+    {
+      "id": "R-DB-C03",
+      "scope": "case",
+      "severity": "warn",
+      "title": "Jurisdiction scope: Punjab, Haryana, and Chandigarh",
+      "assert": { "==": [1, 0] },
+      "message": "Jurisdiction note: Rajwinder Kaur (P&H HC, 18 Aug 2023) tooth-mark and avulsion criteria apply in Punjab, Haryana, and Chandigarh.",
+      "citations": [
+        { "source": "PH-HC-RAJWINDER", "pinpoint": "Jurisdiction scope", "verified": false }
+      ]
+    },
+    {
+      "id": "R-DB-W01",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Anatomical region and patient side",
+      "require": ["region", "side"],
+      "message": "Wound {n}: anatomical region and patient side are required.",
+      "gap_question": {
+        "en": "Wound {n}: which body part and which side (patient's left or right)?",
+        "hi-Latn": "Wound {n}: kis jagah par aur kis taraf (patient ka left ya right)?"
+      },
+      "citations": [
+        { "source": "SOP-RISHIKESH", "pinpoint": "Injury description", "verified": false }
+      ]
+    },
+    {
+      "id": "R-DB-W02",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Tooth-mark puncture wound dimensions and detail",
+      "when": { "===": [{ "var": "type" }, "puncture_wound"] },
+      "require": ["length_cm", "width_cm", "site_detail"],
+      "message": "Wound {n} ({site}): tooth-mark puncture wound requires length (cm), width (cm), and tooth-mark detail.",
+      "gap_question": {
+        "en": "Wound {n}, {site}: what is the tooth-mark length and width in cm?",
+        "hi-Latn": "Wound {n}, {site}: tooth mark ki lambai aur chaudai cm mein kya hai?"
+      },
+      "citations": [
+        { "source": "PH-HC-RAJWINDER", "pinpoint": "Tooth-mark count and dimensions", "verified": false }
+      ]
+    },
+    {
+      "id": "R-DB-W03",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Avulsion / laceration length in cm",
+      "when": { "===": [{ "var": "type" }, "laceration"] },
+      "require": ["length_cm", "width_cm"],
+      "message": "Wound {n} ({site}): avulsion/laceration length and width (cm) are required.",
+      "gap_question": {
+        "en": "Wound {n}, {site}: what is the avulsion length and width in cm?",
+        "hi-Latn": "Wound {n}, {site}: avulsion ki lambai aur chaudai cm mein kya hai?"
+      },
+      "citations": [
+        { "source": "PH-HC-RAJWINDER", "pinpoint": "Avulsion length per 0.2 cm", "verified": false }
+      ]
+    },
+    {
+      "id": "R-DB-W04",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Nature and weapon (animal_bite)",
+      "require": ["nature", "weapon"],
+      "message": "Wound {n} ({site}): nature of injury and weapon (animal bite) are required.",
+      "gap_question": {
+        "en": "Wound {n}, {site}: is the nature simple or grievous, and confirm weapon (animal bite)?",
+        "hi-Latn": "Wound {n}, {site}: nature simple hai ya grievous, aur weapon animal bite confirm karein?"
+      },
+      "citations": [
+        { "source": "SOP-RISHIKESH", "pinpoint": "Opinion & weapon", "verified": false }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,307 @@
+{
+  "form_id": "assault",
+  "version": "1.0.0",
+  "title": "General assault or injury, including firearm subtype",
+  "status": "draft_pending_faculty_review",
+  "sources": {
+    "DGHS-2025": {
+      "title": "DGHS MoHFW Hospital Manual, April 2025, medicolegal considerations",
+      "url": "https://vmmc-sjh.mohfw.gov.in/sites/default/files/Hospital%20Manual%2C%20April%202025%2C%20DGHS%2C%20MoHFW%20-%2001.04.2025.pdf",
+      "source_type": "central_hospital_manual"
+    },
+    "BNS-116": {
+      "title": "Bharatiya Nyaya Sanhita 2023, section 116",
+      "url": "https://www.indiacode.nic.in/bitstream/123456789/20062/1/a2023-45.pdf",
+      "source_type": "statute"
+    }
+  },
+  "rules": [
+    {
+      "id": "MLC-ID",
+      "scope": "case",
+      "severity": "block",
+      "title": "Patient hospital identifier",
+      "require": [
+        "patient.patient_number"
+      ],
+      "message": "Patient hospital identifier is required before finalisation.",
+      "gap_question": {
+        "en": "What is the patient hospital number?",
+        "hi-Latn": "Patient ka hospital number kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 complete patient record",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-ARRIVAL",
+      "scope": "case",
+      "severity": "block",
+      "title": "Arrival date and time",
+      "require": [
+        "encounter.arrived_at"
+      ],
+      "message": "Arrival date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When did the patient arrive?",
+        "hi-Latn": "Patient kab aaya?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 date and time of admission",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-EXAM",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examination date and time",
+      "require": [
+        "encounter.examined_at"
+      ],
+      "message": "Examination date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When was the examination performed?",
+        "hi-Latn": "Examination kab hua?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.07 numbered MLR and examiner details",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-HISTORY",
+      "scope": "case",
+      "severity": "block",
+      "title": "Attributed alleged history",
+      "require": [
+        "case.alleged_history"
+      ],
+      "message": "Attributed alleged history is required before finalisation.",
+      "gap_question": {
+        "en": "Who gave the account, and what do they say happened?",
+        "hi-Latn": "History kisne di aur unke hisaab se kya hua?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.05 assault history",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-DOCTOR",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examining doctor registration",
+      "require": [
+        "case.examining_doctor.registration_number"
+      ],
+      "message": "Examining doctor registration is required before finalisation.",
+      "gap_question": {
+        "en": "What is the examining doctor's registration number?",
+        "hi-Latn": "Examining doctor ka registration number kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.07 name designation and registration number",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-POLICE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Police intimation",
+      "require": [
+        "case.police_intimation.status"
+      ],
+      "message": "Police intimation is required before finalisation.",
+      "gap_question": {
+        "en": "Has police been informed, and when?",
+        "hi-Latn": "Police ko inform kiya gaya, aur kab?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 record time and date of informing police",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-DISPOSITION",
+      "scope": "case",
+      "severity": "block",
+      "title": "Disposition",
+      "require": [
+        "case.disposition"
+      ],
+      "message": "Disposition is required before finalisation.",
+      "gap_question": {
+        "en": "Was the patient admitted, referred, discharged, or kept under observation?",
+        "hi-Latn": "Patient admit, refer, discharge, ya observation mein hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.03 discharge and police intimation",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "AS-INJURY-TIME",
+      "scope": "case",
+      "severity": "block",
+      "title": "Time injuries were inflicted",
+      "require": [
+        "assault.incident_at"
+      ],
+      "message": "Time injuries were inflicted is required before finalisation.",
+      "gap_question": {
+        "en": "When were the injuries inflicted?",
+        "hi-Latn": "Injuries kab lagi?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.05 time of infliction",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "AS-WEAPON",
+      "scope": "case",
+      "severity": "block",
+      "title": "Alleged weapon",
+      "require": [
+        "assault.weapon_alleged"
+      ],
+      "message": "Alleged weapon is required before finalisation.",
+      "gap_question": {
+        "en": "What weapon or object is alleged?",
+        "hi-Latn": "Kaunsa weapon ya object alleged hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.05 weapon used",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "AS-WOUNDS",
+      "scope": "case",
+      "severity": "block",
+      "title": "Complete wound descriptions",
+      "require": [
+        "wounds"
+      ],
+      "message": "Complete wound descriptions is required before finalisation.",
+      "gap_question": {
+        "en": "Describe each injury from head to toe.",
+        "hi-Latn": "Har injury head to toe describe kijiye."
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.05 twelve-point wound description",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "AS-OPINION",
+      "scope": "case",
+      "severity": "block",
+      "title": "Doctor injury opinion",
+      "require": [
+        "assault.injury_opinion"
+      ],
+      "message": "Doctor injury opinion is required before finalisation.",
+      "gap_question": {
+        "en": "What is the nature and age of each injury?",
+        "hi-Latn": "Har injury ki nature aur age kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.06 injury opinion",
+          "verified": false
+        },
+        {
+          "source": "BNS-116",
+          "pinpoint": "section 116 clauses a to h",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "AS-SUBTYPE",
+      "scope": "case",
+      "severity": "block",
+      "title": "General injury or firearm subtype",
+      "require": [
+        "assault.subtype"
+      ],
+      "message": "General injury or firearm subtype is required before finalisation.",
+      "gap_question": {
+        "en": "Is this a general injury case or does it involve a firearm?",
+        "hi-Latn": "Yeh general injury case hai ya firearm involved hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.05 separate firearm wound parameters",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "AS-FIREARM",
+      "scope": "case",
+      "severity": "block",
+      "title": "Firearm entry or exit characteristics",
+      "require": [
+        "firearm.entry_or_exit"
+      ],
+      "message": "Firearm entry or exit characteristics is required before finalisation.",
+      "gap_question": {
+        "en": "For each firearm wound, record entry or exit and its characteristics.",
+        "hi-Latn": "Har firearm wound ka entry ya exit aur characteristics batayein."
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.05 firearm wound parameters",
+          "verified": false
+        }
+      ],
+      "when": {
+        "==": [
+          {
+            "var": "assault.subtype"
+          },
+          "firearm"
+        ]
+      }
+    }
+  ],
+  "prohibited_fields": []
+}

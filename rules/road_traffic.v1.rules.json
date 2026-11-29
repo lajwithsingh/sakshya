@@ -1,0 +1,283 @@
+{
+  "form_id": "road_traffic",
+  "version": "1.0.0",
+  "title": "Road traffic accident and hit-and-run",
+  "status": "draft_pending_faculty_review",
+  "sources": {
+    "DGHS-2025": {
+      "title": "DGHS MoHFW Hospital Manual, April 2025, medicolegal considerations",
+      "url": "https://vmmc-sjh.mohfw.gov.in/sites/default/files/Hospital%20Manual%2C%20April%202025%2C%20DGHS%2C%20MoHFW%20-%2001.04.2025.pdf",
+      "source_type": "central_hospital_manual"
+    },
+    "MORTH-164": {
+      "title": "MoRTH G.S.R. 164(E), Detailed Accident Report rules",
+      "url": "https://morth.nic.in/sites/default/files/notifications_document/GSR%20164%28E%29%20Detailed%20Accident%20Report.pdf",
+      "source_type": "transport_rule"
+    },
+    "MORTH-2025": {
+      "title": "MoRTH Cashless Treatment of Road Accident Victims Guidelines 2025",
+      "url": "https://morth.gov.in/sites/default/files/notifications_document/2-Re-SO-2489%28E%29%20dated%204th%20June%2C%202025%28Guidelines%29-1_0.pdf",
+      "source_type": "transport_rule"
+    }
+  },
+  "rules": [
+    {
+      "id": "MLC-ID",
+      "scope": "case",
+      "severity": "block",
+      "title": "Patient hospital identifier",
+      "require": [
+        "patient.patient_number"
+      ],
+      "message": "Patient hospital identifier is required before finalisation.",
+      "gap_question": {
+        "en": "What is the patient hospital number?",
+        "hi-Latn": "Patient ka hospital number kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 complete patient record",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-ARRIVAL",
+      "scope": "case",
+      "severity": "block",
+      "title": "Arrival date and time",
+      "require": [
+        "encounter.arrived_at"
+      ],
+      "message": "Arrival date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When did the patient arrive?",
+        "hi-Latn": "Patient kab aaya?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 date and time of admission",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-EXAM",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examination date and time",
+      "require": [
+        "encounter.examined_at"
+      ],
+      "message": "Examination date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When was the examination performed?",
+        "hi-Latn": "Examination kab hua?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.07 numbered MLR and examiner details",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-HISTORY",
+      "scope": "case",
+      "severity": "block",
+      "title": "Attributed alleged history",
+      "require": [
+        "case.alleged_history"
+      ],
+      "message": "Attributed alleged history is required before finalisation.",
+      "gap_question": {
+        "en": "Who gave the account, and what do they say happened?",
+        "hi-Latn": "History kisne di aur unke hisaab se kya hua?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.01 traffic accidents are MLC cases",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-DOCTOR",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examining doctor registration",
+      "require": [
+        "case.examining_doctor.registration_number"
+      ],
+      "message": "Examining doctor registration is required before finalisation.",
+      "gap_question": {
+        "en": "What is the examining doctor's registration number?",
+        "hi-Latn": "Examining doctor ka registration number kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.07 examiner registration number",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-POLICE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Police intimation",
+      "require": [
+        "case.police_intimation.status"
+      ],
+      "message": "Police intimation is required before finalisation.",
+      "gap_question": {
+        "en": "Has police been informed, and when?",
+        "hi-Latn": "Police ko inform kiya gaya, aur kab?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 police intimation",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-DISPOSITION",
+      "scope": "case",
+      "severity": "block",
+      "title": "Disposition",
+      "require": [
+        "case.disposition"
+      ],
+      "message": "Disposition is required before finalisation.",
+      "gap_question": {
+        "en": "What is the patient's disposition?",
+        "hi-Latn": "Patient ka disposition kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.03 discharge of MLC",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "RTA-TIME",
+      "scope": "case",
+      "severity": "block",
+      "title": "Accident date and time",
+      "require": [
+        "road_traffic.accident_at"
+      ],
+      "message": "Accident date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When did the accident happen?",
+        "hi-Latn": "Accident kab hua?"
+      },
+      "citations": [
+        {
+          "source": "MORTH-164",
+          "pinpoint": "Form I accident date and time",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "RTA-PLACE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Accident place",
+      "require": [
+        "road_traffic.place"
+      ],
+      "message": "Accident place is required before finalisation.",
+      "gap_question": {
+        "en": "Where did the accident happen?",
+        "hi-Latn": "Accident kahan hua?"
+      },
+      "citations": [
+        {
+          "source": "MORTH-164",
+          "pinpoint": "Form I place of occurrence",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "RTA-VEHICLE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Vehicle identification status",
+      "require": [
+        "road_traffic.vehicle_identity_status"
+      ],
+      "message": "Vehicle identification status is required before finalisation.",
+      "gap_question": {
+        "en": "Is the vehicle identified, unidentified, or not yet known?",
+        "hi-Latn": "Vehicle identified, unidentified, ya abhi unknown hai?"
+      },
+      "citations": [
+        {
+          "source": "MORTH-164",
+          "pinpoint": "Forms I and VII vehicle particulars",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "RTA-EDAR",
+      "scope": "case",
+      "severity": "block",
+      "title": "eDAR victim identifier or pending reason",
+      "require": [
+        "road_traffic.edar_id"
+      ],
+      "message": "eDAR victim identifier or pending reason is required before finalisation.",
+      "gap_question": {
+        "en": "What is the eDAR victim ID, or why is it pending?",
+        "hi-Latn": "eDAR victim ID kya hai, ya pending kyun hai?"
+      },
+      "citations": [
+        {
+          "source": "MORTH-2025",
+          "pinpoint": "6.2 to 6.5 eDAR victim ID mapping",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "RTA-TREATMENT",
+      "scope": "case",
+      "severity": "block",
+      "title": "Injuries and treatment summary",
+      "require": [
+        "road_traffic.treatment_summary"
+      ],
+      "message": "Injuries and treatment summary is required before finalisation.",
+      "gap_question": {
+        "en": "What injuries and treatment were recorded?",
+        "hi-Latn": "Kaunsi injuries aur treatment record hui?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 complete injuries",
+          "verified": false
+        },
+        {
+          "source": "MORTH-164",
+          "pinpoint": "victim MLC and treatment records",
+          "verified": false
+        }
+      ]
+    }
+  ],
+  "prohibited_fields": []
+}

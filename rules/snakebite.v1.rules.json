@@ -1,0 +1,66 @@
+{
+  "form_id": "snakebite",
+  "version": "1.0.0",
+  "title": "Snakebite notification rule file (species always 'as reported by family')",
+  "status": "draft_pending_faculty_review",
+  "reviewed_by": null,
+  "effective_from": "2026-11-28",
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-11-27",
+      "change": "Initial snakebite notification rule set. Species is recorded only under alleged_history as reported by family."
+    }
+  ],
+  "vocab": {
+    "side_exempt_regions": ["nose", "chin"],
+    "size_exempt_types": ["other"],
+    "depth_required_types": ["puncture_wound"]
+  },
+  "sources": {
+    "SOP-RISHIKESH": {
+      "title": "AIIMS Rishikesh Medico-legal Manual 2025, 'SOP Medico-legal Case'",
+      "date": "2025",
+      "url": "https://aiimsrishikesh.edu.in/images/upload_documents/MLC%20SOP.pdf",
+      "source_type": "hospital_sop"
+    },
+    "TEAM-SAFETY": {
+      "title": "MLC Voice safety rule: alleged history kept separate from clinical findings",
+      "date": "2026-11-27",
+      "url": "docs/BLUEPRINT.md",
+      "source_type": "team_safety_rule"
+    }
+  },
+  "rules": [
+    {
+      "id": "R-SB-W01",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Bite site and patient side",
+      "require": ["region", "side"],
+      "message": "Wound {n}: anatomical site and patient side of the fang/bite mark are required.",
+      "gap_question": {
+        "en": "Wound {n}: where is the bite mark and on which side (patient's left or right)?",
+        "hi-Latn": "Wound {n}: saamp ke kaatne ka nishan kis jagah aur kis taraf hai?"
+      },
+      "citations": [
+        { "source": "SOP-RISHIKESH", "pinpoint": "Injury site & side", "verified": false }
+      ]
+    },
+    {
+      "id": "R-SB-H01",
+      "scope": "history",
+      "severity": "block",
+      "title": "Bite history & species as reported by family",
+      "require": ["text_original", "informant_name", "informant_relation"],
+      "message": "Record the bite history and snake species as reported by family (never as a clinical finding).",
+      "gap_question": {
+        "en": "Who reported the bite, and what snake species/appearance did the family report?",
+        "hi-Latn": "Kisne bataya aur parivar ke mutabik kaunsa saamp tha?"
+      },
+      "citations": [
+        { "source": "TEAM-SAFETY", "verified": true }
+      ]
+    }
+  ]
+}

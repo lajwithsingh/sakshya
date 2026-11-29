@@ -1,0 +1,315 @@
+{
+  "form_id": "burns",
+  "version": "1.0.0",
+  "title": "Thermal, chemical or electrical burns",
+  "status": "draft_pending_faculty_review",
+  "sources": {
+    "DGHS-2025": {
+      "title": "DGHS MoHFW Hospital Manual, April 2025, medicolegal considerations",
+      "url": "https://vmmc-sjh.mohfw.gov.in/sites/default/files/Hospital%20Manual%2C%20April%202025%2C%20DGHS%2C%20MoHFW%20-%2001.04.2025.pdf",
+      "source_type": "central_hospital_manual"
+    },
+    "MOHFW-BURNS": {
+      "title": "DGHS MoHFW Standard Treatment Guidelines for Management of Burns",
+      "url": "https://www.mohfw.gov.in/sites/default/files/STG%20burn-1.pdf",
+      "source_type": "central_guideline"
+    }
+  },
+  "rules": [
+    {
+      "id": "MLC-ID",
+      "scope": "case",
+      "severity": "block",
+      "title": "Patient hospital identifier",
+      "require": [
+        "patient.patient_number"
+      ],
+      "message": "Patient hospital identifier is required before finalisation.",
+      "gap_question": {
+        "en": "What is the patient hospital number?",
+        "hi-Latn": "Patient ka hospital number kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 complete patient record",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-ARRIVAL",
+      "scope": "case",
+      "severity": "block",
+      "title": "Arrival date and time",
+      "require": [
+        "encounter.arrived_at"
+      ],
+      "message": "Arrival date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When did the patient arrive?",
+        "hi-Latn": "Patient kab aaya?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 date and time of admission",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-EXAM",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examination date and time",
+      "require": [
+        "encounter.examined_at"
+      ],
+      "message": "Examination date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When was the examination performed?",
+        "hi-Latn": "Examination kab hua?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.07 examiner details",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-HISTORY",
+      "scope": "case",
+      "severity": "block",
+      "title": "Attributed alleged history",
+      "require": [
+        "case.alleged_history"
+      ],
+      "message": "Attributed alleged history is required before finalisation.",
+      "gap_question": {
+        "en": "Who gave the account, and how did the burns allegedly occur?",
+        "hi-Latn": "History kisne di aur burns allegedly kaise hue?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.01 burns are MLC even if accidental",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-DOCTOR",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examining doctor registration",
+      "require": [
+        "case.examining_doctor.registration_number"
+      ],
+      "message": "Examining doctor registration is required before finalisation.",
+      "gap_question": {
+        "en": "What is the examining doctor's registration number?",
+        "hi-Latn": "Examining doctor ka registration number kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.07 examiner registration number",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-POLICE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Police intimation",
+      "require": [
+        "case.police_intimation.status"
+      ],
+      "message": "Police intimation is required before finalisation.",
+      "gap_question": {
+        "en": "Has police been informed, and when?",
+        "hi-Latn": "Police ko inform kiya gaya, aur kab?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 police intimation",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-DISPOSITION",
+      "scope": "case",
+      "severity": "block",
+      "title": "Disposition",
+      "require": [
+        "case.disposition"
+      ],
+      "message": "Disposition is required before finalisation.",
+      "gap_question": {
+        "en": "What is the patient's disposition?",
+        "hi-Latn": "Patient ka disposition kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.03 discharge of MLC",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "BRN-TIME",
+      "scope": "case",
+      "severity": "block",
+      "title": "Burn incident date and time",
+      "require": [
+        "burns.incident_at"
+      ],
+      "message": "Burn incident date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When did the burn incident occur?",
+        "hi-Latn": "Burn incident kab hua?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.08 injuries including burns",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "BRN-CAUSE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Alleged cause and burn type",
+      "require": [
+        "burns.alleged_cause"
+      ],
+      "message": "Alleged cause and burn type is required before finalisation.",
+      "gap_question": {
+        "en": "What cause and type of burn are alleged?",
+        "hi-Latn": "Burn ka alleged cause aur type kya hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-BURNS",
+          "pinpoint": "thermal chemical electrical and inhalational burns",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "BRN-TBSA",
+      "scope": "case",
+      "severity": "block",
+      "title": "Total body surface area",
+      "require": [
+        "burns.tbsa_percent"
+      ],
+      "message": "Total body surface area is required before finalisation.",
+      "gap_question": {
+        "en": "What percentage of total body surface area is burned?",
+        "hi-Latn": "Total body surface area ka kitna percent burn hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-BURNS",
+          "pinpoint": "extent by Rule of Nine or Lund and Browder",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "BRN-DEPTH",
+      "scope": "case",
+      "severity": "block",
+      "title": "Burn depth and body distribution",
+      "require": [
+        "burns.depth_and_distribution"
+      ],
+      "message": "Burn depth and body distribution is required before finalisation.",
+      "gap_question": {
+        "en": "What are the depth and body distribution of the burns?",
+        "hi-Latn": "Burns ki depth aur body distribution kya hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-BURNS",
+          "pinpoint": "assess extent and depth",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "BRN-AIRWAY",
+      "scope": "case",
+      "severity": "block",
+      "title": "Airway or inhalation findings",
+      "require": [
+        "burns.airway_findings"
+      ],
+      "message": "Airway or inhalation findings is required before finalisation.",
+      "gap_question": {
+        "en": "Are there airway or inhalation injury findings?",
+        "hi-Latn": "Airway ya inhalation injury findings hain?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-BURNS",
+          "pinpoint": "airway and smoke inhalation assessment",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "BRN-DECLARATION",
+      "scope": "case",
+      "severity": "block",
+      "title": "Statement or dying declaration status",
+      "require": [
+        "burns.dying_declaration_status"
+      ],
+      "message": "Statement or dying declaration status is required before finalisation.",
+      "gap_question": {
+        "en": "Is a statement or dying declaration indicated, requested, completed, or not possible?",
+        "hi-Latn": "Statement ya dying declaration indicated, requested, complete, ya possible nahi hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.08 dying declaration for injuries including burns",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "BRN-TREATMENT",
+      "scope": "case",
+      "severity": "block",
+      "title": "Treatment and referral",
+      "require": [
+        "burns.treatment_summary"
+      ],
+      "message": "Treatment and referral is required before finalisation.",
+      "gap_question": {
+        "en": "What treatment and referral were provided?",
+        "hi-Latn": "Kya treatment aur referral diya gaya?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-BURNS",
+          "pinpoint": "burn casualty management and referral",
+          "verified": false
+        }
+      ]
+    }
+  ],
+  "prohibited_fields": []
+}

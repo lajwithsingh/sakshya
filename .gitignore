@@ -1,0 +1,24 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+.claude/settings.local.json
+.claude/worktrees/
+*.log
+.DS_Store
+# Never commit real data or audio
+**/*.wav
+**/*.mp3
+**/*.m4a
+**/*.webm
+.allow-red
+*.pem
+*.key
+application_default_credentials.json
+*service-account*.json
+
+# Local planning documents
+/docs/plan.md
+/docs/spec.md

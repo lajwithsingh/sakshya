@@ -1,0 +1,3 @@
+CREATE ROLE mlc_demo LOGIN PASSWORD 'local-demo-app';
+GRANT USAGE ON SCHEMA public TO mlc_demo;
+GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA public TO mlc_demo;

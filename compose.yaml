@@ -1,0 +1,42 @@
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: mlc_voice
+      POSTGRES_PASSWORD: local-demo-bootstrap
+    volumes:
+      - records:/var/lib/postgresql/data
+      - ./migrations/0001_single_organization.up.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./scripts/compose-role.sql:/docker-entrypoint-initdb.d/02-role.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mlc_voice"]
+      interval: 2s
+      timeout: 3s
+      retries: 45
+  seed:
+    build:
+      context: .
+      target: build
+    command: ["node", "scripts/load_reference_data.ts", "--if-empty"]
+    environment:
+      DATABASE_URL: postgresql://postgres:local-demo-bootstrap@database/mlc_voice
+    depends_on:
+      database:
+        condition: service_healthy
+  demo:
+    build: .
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://mlc_demo:local-demo-app@database/mlc_voice
+      GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
+      GOOGLE_CLOUD_ACCESS_TOKEN: ${GOOGLE_CLOUD_ACCESS_TOKEN:-}
+      VERTEX_LIVE_LOCATION: ${VERTEX_LIVE_LOCATION:-us-central1}
+      VERTEX_LIVE_MODEL: ${VERTEX_LIVE_MODEL:-gemini-3.8-live}
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${MLC_PORT:-3000}:3000"
+
+volumes:
+  records:

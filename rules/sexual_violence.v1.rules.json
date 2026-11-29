@@ -1,0 +1,626 @@
+{
+  "form_id": "sexual_violence",
+  "version": "1.0.0",
+  "title": "Medico-legal care for survivors of sexual violence",
+  "status": "draft_pending_faculty_review",
+  "sources": {
+    "BNSS-184": {"title":"Bharatiya Nagarik Suraksha Sanhita, 2023","url":"https://www.indiacode.nic.in/bitstream/123456789/21920/1/the_bharatiya_nagarik_suraksha_sanhita%2C_2023.pdf","source_type":"statute"},
+    "DGHS-2025": {
+      "title": "DGHS MoHFW Hospital Manual, April 2025, medicolegal considerations",
+      "url": "https://vmmc-sjh.mohfw.gov.in/sites/default/files/Hospital%20Manual%2C%20April%202025%2C%20DGHS%2C%20MoHFW%20-%2001.04.2025.pdf",
+      "source_type": "central_hospital_manual"
+    },
+    "MOHFW-SV": {
+      "title": "MoHFW Guidelines and Protocols: Medico-legal care for survivors/victims of sexual violence",
+      "url": "https://mohfw.gov.in/sites/default/files/9535223249_1.pdf",
+      "source_type": "central_guideline"
+    }
+  },
+  "rules": [
+    {
+      "id": "SV-184-1",
+      "scope": "case",
+      "severity": "block",
+      "title": "Age at examination",
+      "when": {
+        "==": [
+          {
+            "var": "sexual_violence.report_purpose"
+          },
+          "Section 184"
+        ]
+      },
+      "require": [
+        "patient.age_at_visit"
+      ],
+      "message": "Record age at examination for the selected examination report.",
+      "gap_question": {
+        "en": "State the age at examination and its basis.",
+        "hi-Latn": "Jaanch ke samay umar aur uska aadhar kya tha?"
+      },
+      "citations": [
+        {
+          "source": "BNSS-184",
+          "pinpoint": "Section 184(2)(ii)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-184-2",
+      "scope": "case",
+      "severity": "block",
+      "title": "Patient address",
+      "when": {
+        "==": [
+          {
+            "var": "sexual_violence.report_purpose"
+          },
+          "Section 184"
+        ]
+      },
+      "require": [
+        "patient.residential_address"
+      ],
+      "message": "Record patient address for the selected examination report.",
+      "gap_question": {
+        "en": "What address was given, or was it unavailable?",
+        "hi-Latn": "Kaunsa pata diya gaya, ya kya pata uplabdh nahi tha?"
+      },
+      "citations": [
+        {
+          "source": "BNSS-184",
+          "pinpoint": "Section 184(2)(i)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-184-3",
+      "scope": "case",
+      "severity": "block",
+      "title": "Person bringing the patient",
+      "when": {
+        "==": [
+          {
+            "var": "sexual_violence.report_purpose"
+          },
+          "Section 184"
+        ]
+      },
+      "require": [
+        "encounter.brought_by"
+      ],
+      "message": "Record person bringing the patient for the selected examination report.",
+      "gap_question": {
+        "en": "Who brought the patient, or did they arrive alone?",
+        "hi-Latn": "Kaun mareez ko laaya, ya kya ve akele aaye?"
+      },
+      "citations": [
+        {
+          "source": "BNSS-184",
+          "pinpoint": "Section 184(2)(i)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-184-4",
+      "scope": "case",
+      "severity": "block",
+      "title": "Address of person bringing the patient",
+      "when": {
+        "==": [
+          {
+            "var": "sexual_violence.report_purpose"
+          },
+          "Section 184"
+        ]
+      },
+      "require": [
+        "encounter.brought_by_address"
+      ],
+      "message": "Record address of person bringing the patient for the selected examination report.",
+      "gap_question": {
+        "en": "Record that person’s address, or why this entry is inapplicable or unavailable.",
+        "hi-Latn": "Laane wale ka pata ya uske uplabdh na hone ka karan kya tha?"
+      },
+      "citations": [
+        {
+          "source": "BNSS-184",
+          "pinpoint": "Section 184(2)(i)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-184-5",
+      "scope": "case",
+      "severity": "block",
+      "title": "Material for DNA profiling",
+      "when": {
+        "==": [
+          {
+            "var": "sexual_violence.report_purpose"
+          },
+          "Section 184"
+        ]
+      },
+      "require": [
+        "sexual_violence.dna_material"
+      ],
+      "message": "Record material for dna profiling for the selected examination report.",
+      "gap_question": {
+        "en": "What material was collected, or what was documented if none was taken?",
+        "hi-Latn": "DNA ke liye kya liya gaya, ya na lene par kya darj hua?"
+      },
+      "citations": [
+        {
+          "source": "BNSS-184",
+          "pinpoint": "Section 184(2)(iii)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-184-6",
+      "scope": "case",
+      "severity": "block",
+      "title": "Observed mental condition",
+      "when": {
+        "==": [
+          {
+            "var": "sexual_violence.report_purpose"
+          },
+          "Section 184"
+        ]
+      },
+      "require": [
+        "sexual_violence.mental_condition"
+      ],
+      "message": "Record observed mental condition for the selected examination report.",
+      "gap_question": {
+        "en": "What general mental condition did the examiner observe?",
+        "hi-Latn": "Jaanch mein samanya mansik sthiti kaisi dekhi gayi?"
+      },
+      "citations": [
+        {
+          "source": "BNSS-184",
+          "pinpoint": "Section 184(2)(v)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-184-7",
+      "scope": "case",
+      "severity": "block",
+      "title": "Reasons for clinical conclusions",
+      "when": {
+        "==": [
+          {
+            "var": "sexual_violence.report_purpose"
+          },
+          "Section 184"
+        ]
+      },
+      "require": [
+        "sexual_violence.clinical_reasoning"
+      ],
+      "message": "Record reasons for clinical conclusions for the selected examination report.",
+      "gap_question": {
+        "en": "What clinical conclusions did the examiner record, and what observations support them?",
+        "hi-Latn": "Darj chikitsiya nishkarsh aur unka aadhar kya hai?"
+      },
+      "citations": [
+        {
+          "source": "BNSS-184",
+          "pinpoint": "Section 184(3)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-184-8",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examination completion time",
+      "when": {
+        "==": [
+          {
+            "var": "sexual_violence.report_purpose"
+          },
+          "Section 184"
+        ]
+      },
+      "require": [
+        "encounter.exam_completed_at"
+      ],
+      "message": "Record examination completion time for the selected examination report.",
+      "gap_question": {
+        "en": "When did the examination end?",
+        "hi-Latn": "Jaanch kis tithi aur samay samaapt hui?"
+      },
+      "citations": [
+        {
+          "source": "BNSS-184",
+          "pinpoint": "Section 184(5)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-ID",
+      "scope": "case",
+      "severity": "block",
+      "title": "Patient hospital identifier",
+      "require": [
+        "patient.patient_number"
+      ],
+      "message": "Patient hospital identifier is required before finalisation.",
+      "gap_question": {
+        "en": "What is the patient hospital number?",
+        "hi-Latn": "Patient ka hospital number kya hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "Part II examination proforma identification",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-ARRIVAL",
+      "scope": "case",
+      "severity": "block",
+      "title": "Arrival date and time",
+      "require": [
+        "encounter.arrived_at"
+      ],
+      "message": "Arrival date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When did the survivor arrive?",
+        "hi-Latn": "Survivor kab aaye?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "Part II examination proforma",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-EXAM",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examination date and time",
+      "require": [
+        "encounter.examined_at"
+      ],
+      "message": "Examination date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When was the examination performed?",
+        "hi-Latn": "Examination kab hua?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "Part II examination proforma",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-HISTORY",
+      "scope": "case",
+      "severity": "block",
+      "title": "Survivor's account in their words",
+      "require": [
+        "case.alleged_history"
+      ],
+      "message": "Survivor's account in their words is required before finalisation.",
+      "gap_question": {
+        "en": "Please record the survivor's account in their own words.",
+        "hi-Latn": "Survivor ka account unke apne words mein record kijiye."
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "history and dynamics of sexual violence",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-DOCTOR",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examining doctor registration",
+      "require": [
+        "case.examining_doctor.registration_number"
+      ],
+      "message": "Examining doctor registration is required before finalisation.",
+      "gap_question": {
+        "en": "What is the examining doctor's registration number?",
+        "hi-Latn": "Examining doctor ka registration number kya hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "Part II examining doctor details",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-POLICE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Police intimation and survivor preference",
+      "require": [
+        "case.police_intimation.status"
+      ],
+      "message": "Police intimation and survivor preference is required before finalisation.",
+      "gap_question": {
+        "en": "Was police informed, and does the survivor wish to participate in the investigation?",
+        "hi-Latn": "Police inform hui, aur survivor investigation mein participate karna chahte hain?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "one-page instructions 1(d)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-DISPOSITION",
+      "scope": "case",
+      "severity": "block",
+      "title": "Disposition and follow-up",
+      "require": [
+        "case.disposition"
+      ],
+      "message": "Disposition and follow-up is required before finalisation.",
+      "gap_question": {
+        "en": "What is the disposition and follow-up plan?",
+        "hi-Latn": "Disposition aur follow-up plan kya hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "comprehensive care and referrals",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-CONSENT-EXAM",
+      "scope": "case",
+      "severity": "block",
+      "title": "Consent for medico-legal examination",
+      "require": [
+        "consent.medico_legal_exam"
+      ],
+      "message": "Consent for medico-legal examination is required before finalisation.",
+      "gap_question": {
+        "en": "Is informed consent for the medico-legal examination granted, refused, or withdrawn?",
+        "hi-Latn": "Medico-legal examination ka informed consent granted, refused, ya withdrawn hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "one-page instructions 1(a) and 1(c)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-CONSENT-EVIDENCE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Consent for evidence collection",
+      "require": [
+        "consent.evidence_collection"
+      ],
+      "message": "Consent for evidence collection is required before finalisation.",
+      "gap_question": {
+        "en": "Is informed consent for each evidence collection step granted, refused, or withdrawn?",
+        "hi-Latn": "Har evidence collection step ka consent granted, refused, ya withdrawn hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "one-page instructions 1(b) and 1(c)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-CONSENT-TREATMENT",
+      "scope": "case",
+      "severity": "block",
+      "title": "Consent for treatment",
+      "require": [
+        "consent.treatment"
+      ],
+      "message": "Consent for treatment is required before finalisation.",
+      "gap_question": {
+        "en": "What treatment has been offered and consented to or refused?",
+        "hi-Latn": "Kaunsa treatment offer hua aur consent ya refusal kya hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "refusal of examination or evidence must not deny treatment",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-INCIDENT",
+      "scope": "case",
+      "severity": "block",
+      "title": "Incident date, place and acts alleged",
+      "require": [
+        "sexual_violence.incident_details"
+      ],
+      "message": "Incident date, place and acts alleged is required before finalisation.",
+      "gap_question": {
+        "en": "When and where did the alleged incident occur, and what acts were described?",
+        "hi-Latn": "Alleged incident kab aur kahan hua, aur kaunse acts describe hue?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "medical examination and reporting history",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-ACTIVITIES",
+      "scope": "case",
+      "severity": "block",
+      "title": "Post-incident activities affecting evidence",
+      "require": [
+        "sexual_violence.post_incident_activities"
+      ],
+      "message": "Post-incident activities affecting evidence is required before finalisation.",
+      "gap_question": {
+        "en": "Since the incident, were there activities such as washing, changing clothes, eating, drinking, urinating, or defecating?",
+        "hi-Latn": "Incident ke baad washing, clothes change, eating, drinking, urination, ya defecation hui?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "evidence collection depends on elapsed time and washing",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-FINDINGS",
+      "scope": "case",
+      "severity": "block",
+      "title": "Relevant examination findings",
+      "require": [
+        "sexual_violence.examination_findings"
+      ],
+      "message": "Relevant examination findings is required before finalisation.",
+      "gap_question": {
+        "en": "What relevant findings were observed, including absence of injury?",
+        "hi-Latn": "Relevant findings kya hain, including injury absent ho to bhi?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "one-page instructions 3 and 5",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-EVIDENCE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Evidence collected, sealed and transferred",
+      "require": [
+        "sexual_violence.evidence_collection"
+      ],
+      "message": "Evidence collected, sealed and transferred is required before finalisation.",
+      "gap_question": {
+        "en": "What evidence was consented to, collected, sealed and transferred, or declined?",
+        "hi-Latn": "Kaunsa evidence consented, collected, sealed aur transfer hua, ya decline hua?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "Annexure 4 evidence collection table",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-CARE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Treatment, psychosocial care and referrals",
+      "require": [
+        "sexual_violence.care_and_referrals"
+      ],
+      "message": "Treatment, psychosocial care and referrals is required before finalisation.",
+      "gap_question": {
+        "en": "What treatment, psychosocial support and referrals were offered?",
+        "hi-Latn": "Kaunsa treatment, psychosocial support aur referrals offer hue?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-SV",
+          "pinpoint": "comprehensive treatment and psychosocial care",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "SV-PROHIBITED-TWO-FINGER",
+      "scope": "case",
+      "severity": "block",
+      "title": "Prohibited two-finger test content",
+      "assert": { "!": { "var": "sexual_violence.two_finger_test" } },
+      "message": "Remove prohibited two-finger test content; it must not be performed or reported.",
+      "gap_question": {
+        "en": "Remove the prohibited two-finger test field and record only relevant clinical findings.",
+        "hi-Latn": "Prohibited two-finger test field hataiye aur sirf relevant clinical findings record kijiye."
+      },
+      "citations": [{ "source": "MOHFW-SV", "pinpoint": "one-page instruction 5 prohibits the two-finger test", "verified": false }]
+    },
+    {
+      "id": "SV-PROHIBITED-LAXITY",
+      "scope": "case",
+      "severity": "block",
+      "title": "Prohibited vaginal-laxity content",
+      "assert": { "!": { "var": "sexual_violence.vaginal_laxity" } },
+      "message": "Remove prohibited vaginal-laxity content.",
+      "gap_question": {
+        "en": "Remove the prohibited vaginal-laxity field and record only relevant clinical findings.",
+        "hi-Latn": "Prohibited vaginal-laxity field hataiye aur sirf relevant clinical findings record kijiye."
+      },
+      "citations": [{ "source": "MOHFW-SV", "pinpoint": "one-page instruction 5 prohibits comments on vaginal laxity", "verified": false }]
+    },
+    {
+      "id": "SV-PROHIBITED-HYMEN",
+      "scope": "case",
+      "severity": "block",
+      "title": "Prohibited hymenal-status conclusion",
+      "assert": { "!": { "var": "sexual_violence.hymen_status_as_virginity" } },
+      "message": "Remove any use of hymenal status as a conclusion about virginity.",
+      "gap_question": {
+        "en": "Remove the prohibited hymenal-status conclusion and record only relevant clinical findings.",
+        "hi-Latn": "Prohibited hymenal-status conclusion hataiye aur sirf relevant clinical findings record kijiye."
+      },
+      "citations": [{ "source": "MOHFW-SV", "pinpoint": "guideline rejects hymenal status as proof of virginity", "verified": false }]
+    },
+    {
+      "id": "SV-PROHIBITED-PAST-HISTORY",
+      "scope": "case",
+      "severity": "block",
+      "title": "Prohibited past-sexual-experience content",
+      "assert": { "!": { "var": "sexual_violence.past_sexual_experience" } },
+      "message": "Remove prohibited past-sexual-experience content.",
+      "gap_question": {
+        "en": "Remove the prohibited past-sexual-experience field and record only incident-relevant history.",
+        "hi-Latn": "Prohibited past-sexual-experience field hataiye aur sirf incident-relevant history record kijiye."
+      },
+      "citations": [{ "source": "MOHFW-SV", "pinpoint": "guideline prohibits comments on past sexual experience", "verified": false }]
+    }
+  ],
+  "prohibited_fields": [
+    "two_finger_test",
+    "vaginal_laxity",
+    "hymen_status_as_virginity",
+    "past_sexual_experience"
+  ]
+}

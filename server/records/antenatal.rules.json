@@ -1,0 +1,342 @@
+{
+  "form_id": "antenatal",
+  "version": "1.0.0",
+  "title": "Antenatal visit record",
+  "sources": {
+    "MCP": {
+      "title": "National Health Mission, Mother and Child Protection Card guide",
+      "url": "https://nhm.gov.in/New_Updates_2018/NHM_Components/Immunization/Guildelines_for_immunization/MCP_Guide_Book.pdf",
+      "source_type": "programme guide"
+    }
+  },
+  "rules": [
+    {
+      "id": "ANC-01",
+      "scope": "case",
+      "severity": "block",
+      "title": "Visit date and time",
+      "require": [
+        "encounter.arrived_at"
+      ],
+      "message": "Visit date and time is outstanding.",
+      "gap_question": {
+        "en": "When did the visit take place?",
+        "hi-Latn": "Visit kab hui?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-02",
+      "scope": "case",
+      "severity": "block",
+      "title": "Recording worker",
+      "require": [
+        "maternal.worker"
+      ],
+      "message": "Recording worker is outstanding.",
+      "gap_question": {
+        "en": "Who recorded the visit?",
+        "hi-Latn": "Visit kisne darj ki?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-03",
+      "scope": "case",
+      "severity": "block",
+      "title": "Village or facility",
+      "require": [
+        "maternal.facility"
+      ],
+      "message": "Village or facility is outstanding.",
+      "gap_question": {
+        "en": "Where did the visit take place?",
+        "hi-Latn": "Visit kahan hui?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-04",
+      "scope": "case",
+      "severity": "block",
+      "title": "Pregnancy episode reference",
+      "require": [
+        "maternal.pregnancy_ref"
+      ],
+      "message": "Pregnancy episode reference is outstanding.",
+      "gap_question": {
+        "en": "Which pregnancy episode is this visit for?",
+        "hi-Latn": "Yeh kis pregnancy episode ki visit hai?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-05",
+      "scope": "case",
+      "severity": "block",
+      "title": "Pregnancy history",
+      "require": [
+        "maternal.gravidity"
+      ],
+      "message": "Pregnancy history is outstanding.",
+      "gap_question": {
+        "en": "What pregnancy and birth history was reported?",
+        "hi-Latn": "Pehle ki pregnancy aur delivery ke baare mein kya bataya?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-06",
+      "scope": "case",
+      "severity": "block",
+      "title": "Last menstrual period, as reported",
+      "require": [
+        "maternal.lmp"
+      ],
+      "message": "Last menstrual period, as reported is outstanding.",
+      "gap_question": {
+        "en": "What is the reported last menstrual period or its availability?",
+        "hi-Latn": "Aakhri mahavari ki tareekh maloom hai?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-07",
+      "scope": "case",
+      "severity": "block",
+      "title": "Expected delivery date from the card",
+      "require": [
+        "maternal.edd"
+      ],
+      "message": "Expected delivery date from the card is outstanding.",
+      "gap_question": {
+        "en": "What expected delivery date is recorded, or is it unknown?",
+        "hi-Latn": "Card par delivery ki kya tareekh hai, ya maloom nahi?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-08",
+      "scope": "case",
+      "severity": "block",
+      "title": "Visit type",
+      "require": [
+        "maternal.visit_kind"
+      ],
+      "message": "Visit type is outstanding.",
+      "gap_question": {
+        "en": "Was this registration or a follow-up visit?",
+        "hi-Latn": "Registration tha ya follow-up?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-09",
+      "scope": "case",
+      "severity": "block",
+      "title": "Concerns reported by the woman",
+      "require": [
+        "maternal.concerns"
+      ],
+      "message": "Concerns reported by the woman is outstanding.",
+      "gap_question": {
+        "en": "What concerns did the woman report?",
+        "hi-Latn": "Mahila ne kya pareshani batayi?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-10",
+      "scope": "case",
+      "severity": "block",
+      "title": "Measurements and source",
+      "require": [
+        "maternal.measurements"
+      ],
+      "message": "Measurements and source is outstanding.",
+      "gap_question": {
+        "en": "Which measurements are on the card or were taken, and by whom?",
+        "hi-Latn": "Kaun se measurements darj hain aur kisne liye?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-11",
+      "scope": "case",
+      "severity": "block",
+      "title": "Tests and recorded results",
+      "require": [
+        "maternal.tests"
+      ],
+      "message": "Tests and recorded results is outstanding.",
+      "gap_question": {
+        "en": "Which test results were available for this visit?",
+        "hi-Latn": "Is visit mein kaun se test results mile?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-12",
+      "scope": "case",
+      "severity": "block",
+      "title": "Dose record status",
+      "require": [
+        "maternal.dose_status"
+      ],
+      "message": "Dose record status is outstanding.",
+      "gap_question": {
+        "en": "Was a dose recorded, none reported, or the history unknown?",
+        "hi-Latn": "Koi dose darj hai, nahi batayi gayi, ya pata nahi?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-13",
+      "scope": "case",
+      "severity": "block",
+      "title": "Doses recorded at this visit",
+      "require": [
+        "maternal.doses"
+      ],
+      "when": {
+        "==": [
+          {
+            "var": "maternal.dose_status"
+          },
+          "recorded"
+        ]
+      },
+      "message": "Doses recorded at this visit is outstanding.",
+      "gap_question": {
+        "en": "For each dose, what was given, when, which dose and according to whom?",
+        "hi-Latn": "Har dose ka naam, tareekh, dose number aur jaankari ka srot batayein."
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-14",
+      "scope": "case",
+      "severity": "block",
+      "title": "Supplement use as reported",
+      "require": [
+        "maternal.supplements"
+      ],
+      "message": "Supplement use as reported is outstanding.",
+      "gap_question": {
+        "en": "What supplements were reported and when were they taken?",
+        "hi-Latn": "Kaun se supplements kab liye gaye?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-15",
+      "scope": "case",
+      "severity": "block",
+      "title": "Referral and action taken",
+      "require": [
+        "maternal.referral"
+      ],
+      "message": "Referral and action taken is outstanding.",
+      "gap_question": {
+        "en": "Was there a referral or other action?",
+        "hi-Latn": "Koi referral ya karwai hui?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "ANC-16",
+      "scope": "case",
+      "severity": "block",
+      "title": "Next contact",
+      "require": [
+        "maternal.next_contact"
+      ],
+      "message": "Next contact is outstanding.",
+      "gap_question": {
+        "en": "What follow-up date or plan was agreed?",
+        "hi-Latn": "Agli mulaqat ki tareekh ya yojana kya hai?"
+      },
+      "citations": [
+        {
+          "source": "MCP",
+          "verified": false
+        }
+      ]
+    }
+  ]
+}

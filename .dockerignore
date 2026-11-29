@@ -1,0 +1,16 @@
+.git
+.github
+.claude
+.agents
+.gemini
+node_modules
+app/dist
+.env
+.env.*
+!.env.example
+docs
+*.log
+**/*.pem
+**/*.key
+**/application_default_credentials.json
+**/*service-account*.json

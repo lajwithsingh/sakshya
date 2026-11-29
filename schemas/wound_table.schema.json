@@ -1,0 +1,328 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mlc-voice.local/schemas/wound_table.schema.json",
+  "title": "MLC Voice case: wound table + alleged history",
+  "description": "Shape of one case as the LLM returns it and as the rules engine reads it. Shape only: completeness is the rule file's job, so every finding field is nullable. A null means 'the doctor did not say it', never 'unknown to the model'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "stated_injury_count",
+    "no_other_injuries_statement",
+    "wounds"
+  ],
+  "properties": {
+    "case_id": {
+      "type": "string"
+    },
+    "stated_injury_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 0,
+      "description": "Total number of injuries the doctor SAID (e.g. 'teen injuries'). Null if not said. Never counted by the model."
+    },
+    "no_other_injuries_statement": {
+      "type": [
+        "boolean",
+        "null"
+      ],
+      "description": "True only if the doctor explicitly said there are no other injuries ('aur koi injury nahi'). Null otherwise."
+    },
+    "wounds": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "$ref": "#/$defs/wound"
+      }
+    },
+    "alleged_history": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/alleged_history"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "wound": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "n",
+        "region",
+        "side",
+        "type",
+        "length_cm",
+        "width_cm",
+        "depth_cm",
+        "depth_desc",
+        "nature",
+        "weapon",
+        "bns116_clause"
+      ],
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Order in which the doctor described the wound, from 1."
+        },
+        "region": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "scalp",
+            "forehead",
+            "face",
+            "eyebrow",
+            "eyelid",
+            "eye",
+            "cheek",
+            "nose",
+            "lip",
+            "chin",
+            "jaw",
+            "ear",
+            "neck",
+            "shoulder",
+            "chest",
+            "abdomen",
+            "back",
+            "lower_back",
+            "flank",
+            "buttock",
+            "groin",
+            "arm",
+            "elbow",
+            "forearm",
+            "wrist",
+            "hand",
+            "palm",
+            "finger",
+            "thumb",
+            "hip",
+            "thigh",
+            "knee",
+            "leg",
+            "calf",
+            "ankle",
+            "foot",
+            "heel",
+            "toe",
+            "axilla",
+            "mouth",
+            "teeth",
+            "genitalia",
+            "perineum",
+            "other",
+            null
+          ]
+        },
+        "side": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "left",
+            "right",
+            "midline",
+            "bilateral",
+            null
+          ],
+          "description": "Always the PATIENT's side."
+        },
+        "site_detail": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Aspect, third, named region, e.g. 'posterior aspect, middle third' or 'parietal region'."
+        },
+        "type": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "abrasion",
+            "contusion",
+            "laceration",
+            "incised_wound",
+            "stab_wound",
+            "puncture_wound",
+            "chop_wound",
+            "firearm_wound",
+            "burn",
+            "bite_mark",
+            "swelling",
+            "fracture",
+            "other",
+            null
+          ]
+        },
+        "length_cm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0,
+          "description": "Centimetres only. mm divided by 10. Any other unit (inch) -> null."
+        },
+        "width_cm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "depth_cm": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "exclusiveMinimum": 0
+        },
+        "depth_desc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "skin_deep",
+            "subcutaneous",
+            "muscle_deep",
+            "bone_deep",
+            "cavity_deep",
+            "not_probed",
+            null
+          ]
+        },
+        "nature": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "simple",
+            "grievous",
+            "dangerous_to_life",
+            "kept_under_observation",
+            "opinion_reserved",
+            null
+          ],
+          "description": "Doctor's stated opinion only (AIIMS Rishikesh SOP: Simple / Grievous / Dangerous to life; may be kept under observation or reserved). Never inferred."
+        },
+        "weapon": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "blunt",
+            "sharp",
+            "sharp_pointed",
+            "firearm",
+            "thermal",
+            "chemical",
+            "animal_bite",
+            "not_determinable",
+            null
+          ],
+          "description": "Doctor's opinion on the weapon class. A relative's story ('truck ne maara') is NOT a weapon finding."
+        },
+        "bns116_clause": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "a",
+            "b",
+            "c",
+            "d",
+            "e",
+            "f",
+            "g",
+            "h",
+            null
+          ],
+          "description": "Clause of BNS s.116 the doctor cites when nature is grievous, e.g. 'g' = fracture or dislocation of a bone or tooth."
+        },
+        "age_desc": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Age or colour of injury as stated, e.g. 'fresh', 'reddish blue'."
+        },
+        "evidence": {
+          "type": "object",
+          "description": "For every non-null field above: the exact words from the narration that support it. A value with no matching words is dropped by the app.",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "alleged_history": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text_original",
+        "language",
+        "text_en",
+        "informant_name",
+        "informant_relation",
+        "readback_confirmed"
+      ],
+      "properties": {
+        "text_original": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Transcript in the speaker's language and script."
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "BCP-47 tag the speaker chose, e.g. hi-IN."
+        },
+        "text_en": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Machine translation to English, labelled as such in the report."
+        },
+        "informant_name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "informant_relation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "readback_confirmed": {
+          "type": [
+            "boolean",
+            "null"
+          ],
+          "description": "True once the speaker confirmed the read-back."
+        }
+      }
+    }
+  }
+}

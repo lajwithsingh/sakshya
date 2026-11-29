@@ -1,0 +1,830 @@
+{
+  "pdRecordFilter": "Patient lists",
+  "pdOpenRecords": "With open records",
+  "pdAllPatients": "All patients",
+  "pdPatient": "patient",
+  "pdPatients": "patients",
+  "pdFilters": "Filters",
+  "pdAll": "All",
+  "pdLayout": "Directory layout",
+  "pdGrid": "Card view",
+  "pdList": "List view",
+  "pdAdd": "Add patient",
+  "pdNoMatches": "No patients match these filters or this name.",
+  "pdNoPatients": "Your patient list is empty.",
+  "pdLoading": "Loading patients…",
+  "pdName": "Patient name",
+  "pdBirth": "Date of birth",
+  "pdLatest": "Latest record",
+  "pdRecordDate": "Record opened",
+  "pdPrevious": "Previous patients",
+  "allStaff": "All staff",
+  "showOfficers": "Show medical officers",
+  "stopDictation": "Stop recording",
+  "dictateStaff": "Dictate",
+  "staffAssistantHint": "Find a colleague, open the staff directory or add a profile.",
+  "openPatient": "Open patient",
+  "registeredPatient": "Registered patient",
+  "askAntara": "Ask Antara or dictate a summary…",
+  "demoHospitalName": "District General Hospital",
+  "hospitalWorkspace": "Hospital workspace",
+  "workspaceNavigation": "Workspace",
+  "assistantLabel": "Assistant",
+  "saveProfile": "Save profile",
+  "removeProfileHint": "This person will lose workspace access. Their name will stay on records they created.",
+  "removeProfile": "Remove profile",
+  "addProfile": "Add profile",
+  "manageProfilesHint": "Manage your hospital’s medical officers and ASHA workers.",
+  "userManagement": "User management",
+  "profileRole": "Role",
+  "switchProfile": "Switch profile",
+  "profileLabel": "Profile",
+  "beginRegistration": "Enter the patient’s name to check for an existing record.",
+  "personalRegistryHint": "Find a patient, review their records or register someone new.",
+  "personalDirectory": "Your patient list",
+  "visitSearch": "Search by patient or visit number",
+  "visitId": "Visit number",
+  "visitType": "Visit type",
+  "editStaff": "Edit details",
+  "staffCommand": "Staff command",
+  "staffExample": "Show ASHA workers",
+  "runStaff": "Run",
+  "staffHelp": "Try “Show medical officers”, “Add ASHA worker”, or “Find” followed by a staff name.",
+  "roleAdmin": "Admin",
+  "roleOfficer": "Medical officer",
+  "roleAsha": "ASHA worker",
+  "prototypeRole": "Prototype workspace",
+  "workspaceUnavailable": "This account is inactive. Choose an active account.",
+  "workspaceServiceError": "Antara could not load the workspace from the server. Try again.",
+  "workspaceAccessDenied": "You do not have access to this workspace.",
+  "workspaceSignInRequired": "Sign in to your hospital account to open this workspace.",
+  "myPatients": "Patients",
+  "visitRegister": "Visit register",
+  "visitHistory": "Visit history",
+  "newVisit": "New visit",
+  "ashaRegisterHint": "Record a home visit or continue an unfinished entry.",
+  "ashaVoiceTitle": "Which visit are we recording?",
+  "ashaAntaraHint": "Tell Antara about the visit, services recorded, referral and next contact.",
+  "officerAntaraHint": "Dictate the patient summary to begin or continue your MLR case.",
+  "selectForVisit": "Select a patient for a visit",
+  "staffDesk": "Staff directory",
+  "ashaWorkers": "ASHA workers",
+  "adminAntaraHint": "Choose the staff register you want to update.",
+  "addAsha": "Add ASHA worker",
+  "staffName": "Staff name",
+  "workerCode": "Worker ID",
+  "saveStaff": "Save staff member",
+  "cancelStaff": "Cancel",
+  "findStaff": "Search staff by name",
+  "noStaff": "No matching staff.",
+  "staffError": "Could not save or load this profile. Please try again.",
+  "selectPatientForCase": "Select a patient for a new case",
+  "nextPatients": "Next patients",
+  "firstPage": "First page",
+  "originalLayout": "Show original archive layout",
+  "assignedCases": "Assigned cases",
+  "responsibleOfficer": "Responsible medical officer",
+  "dashboardStatus_closed": "Closed",
+  "field_encounter.brought_by_address": "Address of the person bringing the patient",
+  "field_observations.care_given": "Treatment and first aid provided at this facility",
+  "field_sexual_violence.mental_condition": "General mental condition as observed",
+  "field_sexual_violence.dna_material": "Description of material taken for DNA profiling, if collected",
+  "field_sexual_violence.clinical_reasoning": "Clinical opinion and reasons for each conclusion",
+  "field_sexual_violence.forwarding_record": "Report forwarding date, recipient and acknowledgement",
+  "formApplicableFields": "Record the details that apply to this visit. Review lists the items needed to finish.",
+  "field_sexual_violence.report_purpose": "Report purpose",
+  "formOption_Section 184": "Completed consensual examination under BNSS section 184",
+  "formOption_Clinical care": "Clinical care",
+  "field_patient.father_name": "Father’s name",
+  "field_patient.husband_name": "Husband’s name",
+  "field_patient.mother_name": "Mother’s name",
+  "field_patient.other_relative": "Other spouse or guardian’s name and relationship",
+  "field_patient.date_of_birth": "Date of birth, if known",
+  "field_patient.age_at_visit": "Age at this visit, including unit and whether estimated",
+  "field_patient.sex_as_recorded": "Sex as recorded",
+  "field_patient.occupation": "Occupation",
+  "field_patient.residential_address": "Residential address",
+  "field_patient.district": "District",
+  "field_patient.state": "State or union territory",
+  "field_patient.contact_number": "Contact number, if provided",
+  "field_patient.identification_mark_one": "First identification mark",
+  "field_patient.identification_mark_two": "Second identification mark",
+  "field_encounter.facility_name": "Examining facility",
+  "field_encounter.place_of_exam": "Casualty, OPD or ward of examination",
+  "field_encounter.opd_number": "OPD or casualty registration number",
+  "field_encounter.inpatient_number": "Inpatient or central registration number",
+  "field_encounter.admitted_at": "Admission date and time",
+  "field_encounter.ward": "Admitting ward",
+  "field_encounter.exam_completed_at": "Examination completion date and time",
+  "field_encounter.brought_by": "Person or service bringing the patient",
+  "field_encounter.companion_name": "Accompanying person’s name",
+  "field_encounter.companion_relation": "Accompanying person’s relationship",
+  "field_encounter.companion_address": "Accompanying person’s address",
+  "field_encounter.exam_attendant": "Attendant or interpreter present at examination",
+  "field_case.examining_doctor.name": "Examining medical officer’s name",
+  "field_case.examining_doctor.designation": "Medical officer’s designation",
+  "field_case.history_source": "Person giving the account and relationship",
+  "field_case.prior_care": "Prior care and referring facility",
+  "field_case.medical_history": "Relevant medical history",
+  "field_case.medications": "Current medication as reported",
+  "field_case.allergies": "Reported allergies",
+  "field_observations.general_condition": "General condition and consciousness",
+  "field_observations.pulse": "Pulse and unit",
+  "field_observations.blood_pressure": "Blood pressure and unit",
+  "field_observations.respiration": "Respiratory rate and unit",
+  "field_observations.temperature": "Temperature and unit",
+  "field_observations.investigations": "Investigations requested and dated results",
+  "field_case.police_intimation.station": "Police station",
+  "field_case.police_intimation.district": "Police district",
+  "field_case.police_intimation.reference": "Intimation, diary or FIR reference as supplied",
+  "field_case.police_intimation.notified_at": "Police notification date and time",
+  "field_case.police_intimation.officer": "Officer’s name, rank and service number",
+  "field_case.police_intimation.requisition": "Police requisition reference and date",
+  "field_evidence_items.inventory": "Items, labels and specimen references",
+  "field_evidence_items.transfer": "Custody transfers, dates, recipients and receipts",
+  "field_encounter.discharged_at": "Discharge or transfer date and time",
+  "field_encounter.referral_destination": "Receiving facility or specialist",
+  "field_encounter.followup_plan": "Follow-up advice and date",
+  "field_assault.incident_place": "Reported place of incident",
+  "field_assault.circumstances": "Circumstances as reported",
+  "field_assault.symptoms": "Reported symptoms and sequence",
+  "field_assault.tenderness": "Pain or tenderness on examination",
+  "field_assault.investigation_opinion": "Opinion reserved pending investigation",
+  "field_road_traffic.road_user": "Injured person’s role in the accident",
+  "field_road_traffic.vehicle_particulars": "Vehicle description or registration as reported",
+  "field_road_traffic.transport": "Transport from scene and first facility",
+  "field_road_traffic.treatment_id": "Hospital treatment reference",
+  "field_poisoning.reported_quantity": "Reported quantity and unit",
+  "field_poisoning.symptom_onset": "Onset and sequence of symptoms",
+  "field_poisoning.preserved_material": "Material preserved or reason none was collected",
+  "field_poisoning.analysis_request": "Laboratory request and sample seal",
+  "field_burns.burn_type": "Type of burn as assessed",
+  "field_burns.extent_method": "Method used for burn extent",
+  "field_burns.associated_injuries": "Associated injuries",
+  "field_burns.incident_place": "Reported place of burn",
+  "field_burns.first_aid": "First aid before arrival",
+  "field_sexual_violence.participation_preference": "Survivor’s stated preference regarding police participation",
+  "field_sexual_violence.procedure_decisions": "Procedure-specific decisions, refusals or withdrawals",
+  "field_sexual_violence.consent_record": "Consent documentation, signatory and witness reference",
+  "field_sexual_violence.support_person": "Chosen support person or interpreter",
+  "field_sexual_violence.followup_services": "Follow-up care and services accepted",
+  "field_maternal.rch_id": "RCH or MCTS registration number",
+  "field_maternal.subcentre": "Sub-centre and registration number",
+  "field_maternal.village_ward": "Village or municipal ward",
+  "field_maternal.asha": "Assigned ASHA worker",
+  "field_maternal.anm": "Assigned ANM",
+  "field_maternal.previous_live_births": "Previous live births",
+  "field_maternal.previous_outcomes": "Previous pregnancy outcomes and complications",
+  "field_maternal.last_delivery_place": "Place of previous delivery",
+  "field_maternal.gestation": "Gestational age at visit",
+  "field_maternal.weight": "Weight and unit",
+  "field_maternal.height": "Height and unit",
+  "field_maternal.blood_pressure": "Blood pressure and unit",
+  "field_maternal.haemoglobin": "Haemoglobin result and unit",
+  "field_maternal.blood_group": "Blood group and Rh status as tested",
+  "field_maternal.urine_test": "Urine albumin and sugar results",
+  "field_maternal.fetal_observations": "Fundal height, fetal movement and heart rate as observed",
+  "field_maternal.risk_status": "High-risk status and recorded reasons",
+  "field_maternal.delivery_institution": "Planned delivery institution",
+  "field_maternal.birth_preparedness": "Birth preparedness, transport and support",
+  "appName": "Sakshya",
+  "workspaceLabel": "Clinical voice workspace",
+  "eyebrow": "MedLEaPR-ready workflow",
+  "homeTitle": "Speak findings. Catch every gap.",
+  "homeBody": "Dictate injuries in Hinglish, then review the injury table and outstanding questions.",
+  "newReport": "New case",
+  "caseLabel": "MLC number",
+  "narrationLabel": "Examining Medical Officer narration",
+  "narrationHint": "Edit the transcript or type if voice is unavailable.",
+  "liveBadge": "Voice-first capture",
+  "liveModel": "Gemini Live",
+  "liveReady": "Tap once, then dictate naturally",
+  "liveConnecting": "Connecting securely to Gemini Live…",
+  "liveListening": "Listening — speak in the language you prefer",
+  "liveProcessing": "Finishing the live transcript…",
+  "liveLanguageNote": "Change language naturally while speaking. No language switch is needed.",
+  "liveTranscriptLabel": "Live transcript",
+  "liveTranscriptEmpty": "Your spoken findings will appear here.",
+  "liveUnavailable": "Gemini Live voice is unavailable. Check microphone permission and Google Cloud connection, or use the typed fallback.",
+  "typedFallbackSummary": "Edit transcript or type instead",
+  "micCheck": "Check microphone",
+  "micIdle": "Microphone not checked",
+  "micChecking": "Checking secure microphone access…",
+  "micReady": "Microphone is ready on this device",
+  "micUnavailable": "Microphone unavailable — use typing for now",
+  "backHome": "Back to cases",
+  "newCaseTitle": "New case",
+  "newCaseBody": "Begin with the case history. Use fictional identities and practice audio in this workspace.",
+  "notFoundTitle": "Screen not found",
+  "notFoundBody": "Return to the demo-case list and choose a safe starting point.",
+  "gateTitle": "Completeness & missing-wound guard",
+  "countSummary": "Stated injuries vs. table",
+  "statedCountLabel": "Stated injury count",
+  "recordedCountLabel": "Recorded in table",
+  "notStated": "Not stated",
+  "noOtherInjuriesLabel": "Examining Medical Officer confirmed: no other injuries",
+  "blockingTitle": "Blocking gaps",
+  "warningsTitle": "Warnings",
+  "allClear": "All required fields and injury counts are complete.",
+  "finaliseButton": "Finalise report",
+  "finaliseBlockedPrefix": "Cannot finalise —",
+  "finaliseBlockedSuffix": "blocking",
+  "ruleSourceLabel": "Source",
+  "unverifiedPinpoint": "Unverified pinpoint",
+  "doneButton": "Done — structure narration",
+  "idlePending": "Auto-submitting 2 s after you pause…",
+  "dictateStart": "Start microphone",
+  "dictateStop": "Stop mic",
+  "dictateLangLabel": "Mic language",
+  "dictateUnsupported": "Microphone or Google Cloud transcription is unavailable. Check permission and connection, or type below.",
+  "dictateListening": "Listening…",
+  "dictateTranscribing": "Transcribing the recorded segment with Google Cloud…",
+  "woundTableTitle": "Wound table",
+  "addWoundButton": "Add wound",
+  "noWoundsYet": "No wounds recorded yet. Dictate above or add a wound manually.",
+  "woundLabel": "Wound",
+  "regionLabel": "Region",
+  "sideLabel": "Side",
+  "typeLabel": "Type",
+  "lengthCmLabel": "Length (cm)",
+  "widthCmLabel": "Width (cm)",
+  "depthDescLabel": "Depth",
+  "natureLabel": "Nature",
+  "weaponLabel": "Weapon",
+  "bnsClauseLabel": "BNS s.116 clause",
+  "selectPlaceholder": "Select…",
+  "gapFillTitle": "Fill next gap by voice",
+  "gapAnswerLabel": "Your answer (speak or type)",
+  "gapApplyButton": "Apply answer",
+  "gapDictateStart": "Speak answer",
+  "gapRedoButton": "Redo",
+  "gapUnparsed": "Could not understand that clearly — please repeat with a unit (cm/mm) or exact value.",
+  "gapReadbackPrefix": "Recorded",
+  "reviewTitle": "Final review before signing",
+  "reviewHint": "Confirm every size, patient side, and nature against your spoken words.",
+  "reviewConfirmButton": "Confirmed — generate report",
+  "reviewConfirmedBadge": "Medical Officer confirmed",
+  "evidenceQuoteLabel": "Spoken words",
+  "noQuoteRecorded": "Manual entry (no voice quote)",
+  "reportTitle": "Formal English injury report (MedLEaPR-ready output)",
+  "printReportButton": "Print / Save A4 PDF",
+  "copyFieldButton": "Copy",
+  "copiedButton": "Copied",
+  "exportJsonButton": "Download case JSON",
+  "structureErrorFallback": "Automatic structuring is unavailable right now. Enter or edit wounds in the table below — the same safety gate applies.",
+  "structureSecretRequired": "Google Cloud server authentication is required for automatic structuring. You can still enter or edit wounds manually.",
+  "familyQrTitle": "Family alleged history (QR)",
+  "generateQrButton": "Create family QR link",
+  "checkFamilyHistoryButton": "Check for family account",
+  "allegedHistoryAttached": "Alleged history attached (kept separate from findings).",
+  "familyTitle": "Tell the Medical Officer what happened",
+  "familyLangLabel": "Choose your language",
+  "familyRecordButton": "Speak now",
+  "familyRerecordButton": "Re-record",
+  "familySpeechUnavailable": "Voice input is unavailable in this browser — staff or family can type below.",
+  "familyTranscriptLabel": "What we heard (edit if needed)",
+  "informantNameLabel": "Informant’s name",
+  "informantRelationLabel": "Relation to patient",
+  "familyConfirmButton": "Confirm & send to Medical Officer",
+  "familyConfirmed": "Sent to the Medical Officer as alleged history.",
+  "familyMissingFields": "Please provide your name, relation, and what happened.",
+  "familySubmitError": "This QR link has expired or already been used.",
+  "ruleSetLabel": "Active rule set",
+  "ruleSetGeneral": "General MLC (v1.2)",
+  "ruleSetDogBite": "Dog bite — Punjab/Haryana/Chandigarh (Rajwinder Kaur)",
+  "bodyDiagramTitle": "Body diagram (site & patient side)",
+  "bodyFrontLabel": "Front",
+  "bodyBackLabel": "Back",
+  "familyDocsTitle": "Three drafts from the informant's account",
+  "historyMismatchTitle": "History mismatch — Medical Officer review required (never auto-resolved)",
+  "hitAndRunTitle": "Hit-and-run scheme notice (G.S.R. 163(E))"
+  ,"callEyebrow": "Voice-led clinical workflow"
+  ,"callTitle": "Clinical voice command center"
+  ,"callIntro": "One continuous conversation to find the patient, capture the case, close every required gap and prepare the report."
+  ,"callStart": "Speak with Antara"
+  ,"callEnd": "End call"
+  ,"callPhaseReady": "Ready for a new case"
+  ,"callPhaseConfirmPatient": "Confirm the patient match"
+  ,"callPhasePatientConfirmed": "Patient confirmed"
+  ,"callPhaseCapture": "Capturing the case"
+  ,"callPhaseFinalReview": "Waiting for final confirmation"
+  ,"callPhaseComplete": "Report ready"
+  ,"callCommitted": "Confirmed update saved."
+  ,"callConversation": "Live conversation"
+  ,"callConversationEmpty": "The Examining Medical Officer and assistant conversation will appear here."
+  ,"callSpeaker_doctor": "Examining Medical Officer"
+  ,"callSpeaker_assistant": "Antara"
+  ,"callSpeaker_system": "Case record"
+  ,"callTypedLabel": "Type what you would say on the call"
+  ,"callTypedSend": "Send to assistant"
+  ,"callPatientContext": "Patient context"
+  ,"callPatientConfirmed": "Patient confirmed"
+  ,"callNoPatient": "Opening brief"
+  ,"callPriorActivity": "Prior activity"
+  ,"callCaseType": "Case type"
+  ,"callCaseStatus": "Case status"
+  ,"callCompleteness": "Deterministic completeness"
+  ,"callMissingCount": "required answers remaining"
+  ,"callCommittedCount": "Confirmed updates"
+  ,"callFinalReviewReady": "Every required answer is present"
+  ,"callFinalReviewInstruction": "Review the spoken summary, then say “confirm and finalise” to generate the fixed report."
+  ,"callFinalReviewPending": "Final confirmation received. The deterministic gate is generating the fixed report."
+  ,"callReportReady": "Formal report is ready for review"
+  ,"callReportFixed": "The report uses the fixed template and confirmed case fields only. The Examining Medical Officer must still review and sign it."
+  ,"callReportFrameTitle": "Medico-legal report"
+  ,"dashboardOrchestrator": "MLC orchestrator"
+  ,"dashboardOffline": "Ready when you are"
+  ,"dashboardConnecting": "Connecting securely"
+  ,"dashboardLive": "Listening live"
+  ,"dashboardWorking": "Responding"
+  ,"dashboardComplete": "Workflow complete"
+  ,"dashboardProgressLabel": "Case workflow progress"
+  ,"dashboardStepPatient": "Find patient"
+  ,"dashboardStepHistory": "Review history"
+  ,"dashboardStepCapture": "Capture case"
+  ,"dashboardStepGaps": "Resolve gaps"
+  ,"dashboardStepReview": "Final review"
+  ,"dashboardState_complete": "Complete"
+  ,"dashboardState_active": "In progress"
+  ,"dashboardState_pending": "Waiting"
+  ,"dashboardActivityEyebrow": "Agent activity"
+  ,"dashboardActivityTitle": "Actions taken"
+  ,"dashboardActivityEmpty": "Start the voice call. Verified actions will appear here as the case progresses."
+  ,"dashboardToolSearch": "Searching patient records"
+  ,"dashboardToolHistory": "Reviewing prior activity"
+  ,"dashboardToolCreate": "Creating the confirmed case"
+  ,"dashboardToolOpen": "Opening the existing case"
+  ,"dashboardToolGaps": "Checking deterministic requirements"
+  ,"dashboardToolUpdate": "Saving a confirmed answer"
+  ,"dashboardToolReport": "Preparing the fixed report"
+  ,"dashboardToolAction": "Processing a verified action"
+  ,"dashboardActionComplete": "Completed"
+  ,"dashboardActionAttention": "Needs clarification"
+  ,"dashboardWorkspaceNav": "Case workflow"
+  ,"dashboardEmoRole": "Examining Medical Officer"
+  ,"dashboardShiftWorkspace": "Medico-legal workspace"
+  ,"dashboardPrivacyChip": "Training workspace"
+  ,"dashboardOverview": "Current case overview"
+  ,"dashboardPatientState": "Patient state"
+  ,"dashboardConfirmed": "Confirmed"
+  ,"dashboardAwaiting": "Awaiting match"
+  ,"dashboardOpen": "open"
+  ,"dashboardVerifiedUpdates": "Verified updates"
+  ,"dashboardVoiceEyebrow": "Voice assistant"
+  ,"dashboardVoiceTitle": "Where shall we begin?"
+  ,"dashboardVoiceBody": "Speak in your preferred language. You can switch languages during the call."
+  ,"dashboardRulesEngine": "Rules engine"
+  ,"dashboardNavigation": "Hospital workspace navigation"
+  ,"dashboardMainMenu": "Main menu"
+  ,"dashboardNavDashboard": "Dashboard"
+  ,"dashboardNavPatients": "Patients"
+  ,"dashboardNavCases": "Cases"
+  ,"dashboardNavOfficers": "Medical officers"
+  ,"dashboardNavReports": "Reports"
+  ,"liveError_microphone_denied": "Allow microphone access in this browser, then start the call again."
+  ,"liveError_not_configured": "The server needs a Google Cloud project and Application Default Credentials for Gemini Live."
+  ,"liveError_connection_failed": "Could not reach the voice server. Check the connection and try again."
+  ,"liveError_connection_closed": "The voice connection ended. Start another call to reconnect."
+  ,"officerIntro": "Medical officers on duty and their current case assignments."
+  ,"viewPatients": "View patients"
+  ,"viewHistory": "View history"
+  ,"profileDetails": "Details"
+  ,"closeProfile": "Close profile"
+  ,"dashboardAll": "All cases"
+  ,"dashboardNoCases": "No cases match this search."
+  ,"dashboardCaseDetails": "Case details"
+  ,"dashboardNavRules": "Rule library"
+  ,"dashboardSearchLabel": "Search patient and case records"
+  ,"dashboardSearchPlaceholder": "Search patients, MLR number or case type…"
+  ,"hospitalDashboardTitle": "Clinical dashboard"
+  ,"hospitalDashboardIntro": "Patients, medical officers, case history and the live voice assistant in one clinical workspace."
+  ,"dashboardCurrentSession": "Current voice session"
+  ,"dashboardTotalPatients": "Patients"
+  ,"dashboardActiveCases": "Active cases"
+  ,"dashboardAvailableOfficers": "Officers available"
+  ,"dashboardReportsReady": "Reports ready"
+  ,"dashboardLiveTranscript": "Ongoing transcript"
+  ,"dashboardHearingNow": "Hearing now"
+  ,"dashboardDirectory": "Patient directory"
+  ,"dashboardPatientsTitle": "Patients and current cases"
+  ,"dashboardNoPatients": "No patients match this search."
+  ,"dashboardCareTeam": "Clinical team"
+  ,"dashboardMedicalOfficersTitle": "Medical officers"
+  ,"dashboardAssignedCases": "active cases"
+  ,"dashboardLongitudinalRecord": "Longitudinal record"
+  ,"dashboardRecentHistoryTitle": "Recent case history"
+  ,"dashboardCaseId": "MLR number"
+  ,"dashboardPatient": "Patient"
+  ,"dashboardCaseType": "Case type"
+  ,"dashboardCompleteness": "Completeness"
+  ,"dashboardUpdated": "Updated"
+  ,"dashboardStatus": "Status"
+  ,"dashboardStatus_draft": "Draft"
+  ,"dashboardStatus_review": "In review"
+  ,"dashboardStatus_ready": "Finalised"
+  ,"dashboardStatus_available": "Available"
+  ,"dashboardStatus_busy": "Busy"
+  ,"librarySearch": "Search rules, IDs or sources"
+  ,"librarySeverity": "Severity"
+  ,"libraryAll": "All severities"
+  ,"libraryBlock": "Blocks finalisation"
+  ,"libraryWarn": "Advisory"
+  ,"libraryGroups": "Rule sets"
+  ,"libraryRules": "Rules"
+  ,"libraryEmpty": "No rules match your filters."
+  ,"libraryReset": "Clear filters"
+  ,"libraryPending": "Awaiting faculty review"
+  ,"libraryVerified": "Pinpoint verified"
+  ,"libraryUnchecked": "Pinpoint awaiting verification"
+  ,"librarySources": "Sources"
+  ,"libraryBack": "Back to dashboard"
+  ,"libraryVersion": "Version"
+  ,"library_case": "Case"
+  ,"library_wound": "Wound"
+  ,"library_history": "History"
+  ,"library_injury_report": "General injury report"
+  ,"library_assault": "Assault and firearm injury"
+  ,"library_road_traffic": "Road traffic injury"
+  ,"library_poisoning": "Poisoning"
+  ,"library_burns": "Burns"
+  ,"library_sexual_violence": "Sexual violence"
+  ,"library_dog_bite": "Dog bite"
+  ,"library_snakebite": "Snakebite"
+  ,"callQuietCheck": "Take your time. Continue whenever you’re ready."
+  ,"toolError_ARRIVAL_UNCLEAR": "The arrival date or time is incomplete. Say the missing part in India local time."
+  ,"toolError_TIME_UNCLEAR": "The event time is still open. Antara will check which part needs clarification."
+  ,"toolError_CASE_TYPE_REQUIRED": "The case needs a supported workflow. Say what happened."
+  ,"toolError_EVIDENCE_MISMATCH": "Antara is checking this detail against your brief."
+  ,"toolError_UNKNOWN_FIELD": "This item was sent to the wrong checklist field. The assistant needs to check the current case requirements."
+  ,"toolError_PATIENT_UNCLEAR": "Confirm whether this is a new patient or an existing record."
+  ,"toolError_PATIENT_MATCH_EXISTS": "A patient with that name is already registered. Confirm the matching record before proceeding."
+  ,"toolError_CONFIRMATION_REQUIRED": "The change is waiting for your spoken confirmation."
+  ,"toolError_INVALID_REFERENCE": "That record reference is unavailable in this call. The assistant needs to look it up again."
+  ,"toolError_DUPLICATE_RECORD": "That record number already exists. The assistant needs to check the existing record."
+  ,"toolError_TOOLS_NOT_AUTHENTICATED": "This call lacks permission to access hospital records."
+  ,"toolError_RETRY_CONFLICT": "The previous save used different details. Confirm the correction before retrying."
+  ,"toolErrorFallback": "The record request did not complete. The call can continue."
+  ,"controllerName": "Antara"
+  ,"muteMic": "Mute mic"
+  ,"unmuteMic": "Unmute mic"
+  ,"conversationHint": "Brief a case, find a record, or ask to open the rule library."
+  ,"micOff": "Microphone off"
+  ,"chatSend": "Send"
+  ,"chatView": "Conversation"
+  ,"savedChats": "Chats"
+  ,"noSavedChats": "Your conversations with Antara will appear here."
+  ,"chatLocalNotice": "Conversations and call diagnostics are saved in the workspace database. This browser keeps a local copy."
+  ,"chatArchiveUnavailable": "Database sync is unavailable. Locally saved chats can sync when the connection returns."
+  ,"generalConversation": "Workspace conversation"
+  ,"closeNavigation": "Close menu"
+  ,"openSavedChat": "Read this conversation in Chats"
+  ,"chatSaveFailed": "This browser could not save a local copy of the conversation."
+  ,"currentCase": "Open case"
+  ,"askByText": "Type"
+  ,"askAboutPage": "Ask Antara about this page"
+  ,"openMenu": "Menu"
+  ,"completedReports": "Completed reports"
+  ,"reportsLoading": "Loading reports…"
+  ,"reportsFailed": "Could not load the saved reports."
+  ,"reportsRetry": "Try again"
+  ,"readFullReport": "Open full report"
+  ,"noCompletedReports": "No completed reports match this selection."
+  ,"toolError_CASE_FINALISED": "This case already has a completed report. Open Reports to read it."
+  ,"liveCaseSheet": "Live case notes"
+  ,"draftListening": "Heard so far · awaiting confirmation"
+  ,"savedCaseFacts": "Saved to this case"
+  ,"nextCaseQuestion": "Still needed"
+  ,"draftArrival": "Arrival"
+  ,"draftExam": "Examination"
+  ,"draftIncident": "Incident"
+  ,"draftFindings": "Findings"
+  ,"draftCare": "Care"
+  ,"toolError_ARRIVAL_EVIDENCE_UNCLEAR": "Which date and time did the patient arrive?"
+  ,"clarifyArrival": "Please clarify when the patient arrived."
+  ,"clarifyExam": "Please clarify when the examination took place."
+  ,"clarifyDetail": "Antara needs one detail clarified. You can say it in your own words."
+  ,"library_antenatal": "ASHA antenatal visit"
+  ,"formRegister": "Record register"
+  ,"formRegisterHint": "Resume a saved record or start a new encounter."
+  ,"formNew": "New record"
+  ,"formSearch": "Search patient or reference"
+  ,"formStatus_draft": "Draft"
+  ,"formStatus_in_review": "In review"
+  ,"formStatus_finalised": "Completed"
+  ,"formStatus_closed": "Closed"
+  ,"formNoMatches": "No matching records."
+  ,"formKind": "Record type"
+  ,"formUnidentified": "Unidentified patient"
+  ,"formPatient": "Patient’s full name"
+  ,"formExisting": "Existing patient selected."
+  ,"formAliasHint": "Enter the name as given. Select a matching patient to use their existing record."
+  ,"formVisitTime": "Visit date and time (India)"
+  ,"formArrivalTime": "Arrival date and time (India)"
+  ,"formCreateDraft": "Register and start draft"
+  ,"formSections": "Record sections"
+  ,"formGroup_registration": "Registration"
+  ,"formGroup_visit": "Visit details"
+  ,"formGroup_history": "History"
+  ,"formGroup_findings": "Observations"
+  ,"formGroup_evidence": "Evidence and police"
+  ,"formGroup_doses": "Doses and supplements"
+  ,"formGroup_followup": "Action and follow-up"
+  ,"formGroup_review": "Review and report"
+  ,"formSaveFirst": "Save your edits before reviewing the final record."
+  ,"formOutstanding": "questions outstanding"
+  ,"formComplete": "All required sections are complete."
+  ,"formConfirm": "I have reviewed the saved information and confirm this record."
+  ,"formFinish": "Finalise and open record"
+  ,"formActivity": "Record activity"
+  ,"formSource_manual": "Form entry"
+  ,"formSource_voice": "Voice entry"
+  ,"formSource_record": "Record event"
+  ,"formSave": "Save changes"
+  ,"formDiscard": "Discard unsaved edits and reload"
+  ,"formNext": "Next section"
+  ,"formBlank": "Not recorded"
+  ,"formRemove": "Remove entry"
+  ,"formAddWound": "Add wound"
+  ,"formAddDose": "Add dose"
+  ,"formSelect": "Choose an option"
+  ,"formOption_general": "General injury"
+  ,"formOption_firearm": "Firearm injury"
+  ,"formOption_recorded": "Dose documented"
+  ,"formOption_none": "None reported"
+  ,"formOption_unknown": "History unknown"
+  ,"formError_UNAVAILABLE": "The record service is unavailable. Your unsaved form entries are kept in this tab. Retry when the connection returns."
+  ,"formError_CONFLICT": "This field changed since you opened it. Compare your edit with the saved record before trying again."
+  ,"formError_MATCH_EXISTS": "This patient already exists. Choose their name from the results."
+  ,"formError_INVALID_FIELD": "Check the field and any repeated rows. Each dose needs a product, date, dose and source. Each wound needs its type and site."
+  ,"formError_INVALID_TIME": "Enter a valid local date and time."
+  ,"formError_INCOMPLETE_CASE": "The record still has unanswered questions."
+  ,"formError_CASE_FINALISED": "This record has already been finalised. Open the saved report."
+  ,"formsTitle": "Record forms"
+  ,"formManualLink": "Open record forms"
+  ,"formCol_product": "Product or vaccine"
+  ,"formCol_date": "Date taken or given"
+  ,"formCol_dose": "Dose identifier or quantity as recorded"
+  ,"formCol_source": "Source (card, worker or self-report)"
+  ,"formCol_type": "Injury type"
+  ,"formCol_region": "Body region"
+  ,"formCol_side": "Side"
+  ,"formCol_length_cm": "Length (cm)"
+  ,"formCol_width_cm": "Width (cm)"
+  ,"formCol_depth_cm": "Depth (cm)"
+  ,"formCol_depth_desc": "Depth description"
+  ,"formCol_nature": "Nature as recorded"
+  ,"formCol_weapon": "Alleged object"
+  ,"formCol_age_desc": "Injury age as recorded"
+  ,"formSavedFields": "fields saved in the record"
+  ,"formEpisode": "Pregnancy episode reference (if available)"
+  ,"formFollowupVisit": "Start follow-up visit"
+  ,"formOption_blunt": "Blunt injury"
+  ,"formError_AUTH_REQUIRED": "Sign in to your clinical workspace and retry."
+  ,"formError_FORBIDDEN": "Your account can read this record. An authorised editor must save changes."
+  ,"formMlcRecords": "Medico-legal cases"
+  ,"formWound": "Wound"
+  ,"formDose": "Dose"
+  ,"patientRegistryTitle": "Find or add a patient"
+  ,"patientRegistryHint": "Search this hospital before creating a new patient record."
+  ,"patientLookupLabel": "Search patients"
+  ,"patientLookupPlaceholder": "Search by patient name"
+  ,"patientLookup_idle": "Enter a patient’s name to search."
+  ,"patientLookup_directory": "Patients registered at this hospital. Search to narrow the list."
+  ,"patientLookup_loading": "Searching this hospital…"
+  ,"patientLookup_empty": "No matching patient. Review the identity below before creating one."
+  ,"patientLookup_one-match": "One patient found. Select the record to continue."
+  ,"patientLookup_ambiguous": "More than one patient found. Select the correct record."
+  ,"patientLookup_denied": "Your account cannot search or create patients."
+  ,"patientLookup_error": "Patient search is unavailable. Retry without losing this entry."
+  ,"patientLookup_success": "Patient record created and selected."
+  ,"patientCreateTitle": "Create patient"
+  ,"patientDateOfBirth": "Date of birth (if known)"
+  ,"patientSex": "Sex"
+  ,"patientSex_not_recorded": "Not recorded"
+  ,"patientSex_female": "Female"
+  ,"patientSex_male": "Male"
+  ,"patientSex_intersex": "Intersex"
+  ,"patientNoMatchConfirm": "I reviewed the search results and confirmed this identity with the patient summary."
+  ,"patientCreateAction": "Create and select patient"
+  ,"adminOnlyHint": "Officer status is visible to the care team. Hospital and officer changes require an administrator account."
+  ,"officerReadOnlyHint": "Medical officer directory is read-only for this account."
+  ,"hospitalProfileTitle": "Hospital report profile"
+  ,"hospitalName": "Hospital name"
+  ,"hospitalRegistration": "Hospital registration number"
+  ,"hospitalAddress": "Hospital address"
+  ,"hospitalPhone": "Hospital phone"
+  ,"hospitalSave": "Save hospital profile"
+  ,"officerDirectoryHint": "Current hospital officers and activation status."
+  ,"officerActive": "Active"
+  ,"officerInactive": "Inactive"
+  ,"officerNoEmail": "No email recorded"
+  ,"officerDesignation": "Designation"
+  ,"officerSave": "Save officer"
+  ,"officerDeactivate": "Deactivate"
+  ,"officerActivate": "Activate"
+  ,"officerDirectoryEmpty": "No medical officers are registered for this hospital."
+  ,"officerCreateTitle": "Add medical officer"
+  ,"officerName": "Full name"
+  ,"officerRegistration": "Medical registration number"
+  ,"officerEmail": "Email (if available)"
+  ,"officerGoogleSubject": "Google account subject"
+  ,"officerCreateAction": "Add medical officer"
+  ,"managementError_FORBIDDEN": "Only a hospital administrator can make this change. The directory remains available read-only."
+  ,"managementError_UNAVAILABLE": "Hospital management is unavailable. Retry without losing this entry."
+  ,"drawerClose": "Close panel"
+  ,"stepLabel": "Step"
+  ,"staffPageTitle": "Staff"
+  ,"staffPageHint": "Add and manage medical officers, admins and ASHA workers for this hospital."
+  ,"staffReadOnlyHint": "Only a medical officer can add or change staff profiles."
+  ,"adminsTitle": "Admins"
+  ,"addStaffTitle": "Add staff"
+  ,"addOfficerTitle": "Add new medical officer"
+  ,"addAdminTitle": "Add new admin"
+  ,"addAshaTitle": "Add new ASHA worker"
+  ,"staffRoleHint_officers": "Examines patients, writes MLC reports and manages staff."
+  ,"staffRoleHint_admins": "Sees staff lists and hospital details. No clinical records."
+  ,"staffRoleHint_asha": "Records antenatal visits for their own households."
+  ,"staffStepRole": "Role"
+  ,"staffStepInfo": "Staff info"
+  ,"staffStepReview": "Review"
+  ,"staffBack": "Back"
+  ,"staffNextStep": "Next"
+  ,"staffActions": "Actions"
+  ,"staffYou": "You"
+  ,"staffAddOfficerOnly": "Only a medical officer can add staff. Ask one to add this profile."
+  ,"showAdmins": "Show admins"
+  ,"newCaseHint": "The patient is saved first, then the case starts."
+  ,"caseStepPatient": "Patient"
+  ,"caseStepEncounter": "Encounter"
+  ,"caseStepDetails": "Case details"
+  ,"caseStepPatientHint": "Search for the patient. If there is no match, register them here; the patient is saved before the case starts."
+  ,"casePatientSaved": "Patient on record"
+  ,"caseDrawerTitle": "Case record"
+  ,"newPatientTitle": "Add new patient"
+  ,"newPatientHint": "Search first so the same person is not registered twice."
+  ,"antaraBeside": "Antara can fill this form with you. Start a call to speak."
+  ,"navGroupClinic": "Clinic"
+  ,"navGroupRecords": "Records"
+  ,"navGroupHospital": "Hospital"
+  ,"topSearchLabel": "Search patients"
+  ,"topSearchPlaceholder": "Search patients…"
+  ,"quickCreate": "Create new"
+  ,"workspaceNoStaff": "No staff accounts exist yet. Invite the first medical officer with: npm run staff:invite -- --name \"Full Name\" --email \"doctor@example.com\" --role medical_officer --registration REGISTRATION-NUMBER --council NMC"
+  ,"officerCouncil": "Registering council"
+  ,"officerCouncilHint": "e.g. National Medical Commission"
+  ,"officerQualification": "Qualification (optional)"
+  ,"officerQualificationHint": "e.g. MBBS, MD (Forensic Medicine)"
+  ,"formGroup_consent": "Consent"
+  ,"formEntity_patient": "Saved to the patient"
+  ,"formEntity_visit": "This visit"
+  ,"patientAgeOrBirth": "Age or date of birth (one is required)"
+  ,"patientAgeYears": "Age in years"
+  ,"patientAgeEstimate": "Age is an estimate"
+  ,"patientAgeOrBirthHint": "Enter a date of birth or an age."
+  ,"patientStepIdentity": "Identity"
+  ,"patientStepContact": "Contact"
+  ,"patientStepMedical": "Medical"
+  ,"patientStepReview": "Review"
+  ,"patientRegistrationHint": "Create one complete patient record."
+  ,"patientIdentityTitle": "Patient identity"
+  ,"patientIdentityHint": "Record the details used to safely identify this patient."
+  ,"patientPhotoPlaceholder": "Patient"
+  ,"patientPhotoUrl": "Profile photo URL (optional)"
+  ,"patientPhotoHint": "Use an HTTPS image URL or an existing /profiles path."
+  ,"patientPhotoInvalid": "Enter a valid HTTPS image URL or /profiles path."
+  ,"patientNamePlaceholder": "Enter the patient’s full name"
+  ,"patientDuplicateCheck": "Duplicate check"
+  ,"patientDuplicate_idle": "Enter at least three characters to search existing records."
+  ,"patientDuplicate_searching": "Checking existing patient records…"
+  ,"patientDuplicate_ready": "Duplicate check complete."
+  ,"patientDuplicate_error": "Duplicate search is temporarily unavailable. You can keep filling the form."
+  ,"patientPossibleMatches": "Possible existing patients"
+  ,"patientContactTitle": "Contact and registration"
+  ,"patientContactHint": "Add contact details and how this patient reached the service."
+  ,"patientPhone": "Phone number (optional)"
+  ,"patientPhonePlaceholder": "+91 98765 43210"
+  ,"patientAddress": "Address (optional)"
+  ,"patientAddressPlaceholder": "House, street, village or locality, district"
+  ,"patientRegistrationSource": "Registration source"
+  ,"patientRegistrationNotes": "Registration notes (optional)"
+  ,"patientRegistrationNotesHint": "Referral context or other registration notes"
+  ,"patientSource_walk_in": "Walk-in"
+  ,"patientSource_asha": "ASHA referral"
+  ,"patientSource_police": "Police"
+  ,"patientSource_referral": "Clinical referral"
+  ,"patientSource_outreach": "Outreach"
+  ,"patientSource_other": "Other"
+  ,"patientMedicalTitle": "Medical background"
+  ,"patientMedicalHint": "Capture patient-level information that should carry across every case and visit."
+  ,"patientIdentificationMarks": "Identification marks (optional)"
+  ,"patientAlerts": "Clinical or safeguarding alerts (optional)"
+  ,"patientPastIllness": "Past illnesses (optional)"
+  ,"patientMedications": "Current medications (optional)"
+  ,"patientAllergies": "Allergies (optional)"
+  ,"patientListHint": "Enter one item per line"
+  ,"patientReviewTitle": "Review patient record"
+  ,"patientReviewHint": "Confirm the identity and details before registering the patient."
+  ,"patientYears": "years"
+  ,"patientConfirmTitle": "Patient details confirmed"
+  ,"patientRegisterAction": "Register patient"
+  ,"patientRegistrationFailed": "Patient registration failed"
+  ,"patientDetailsConfirmHint": "I reviewed the patient details and confirmed they are correct."
+  ,"editPatientTitle": "Edit patient"
+  ,"editPatient": "Edit patient"
+  ,"viewPatient": "View patient"
+  ,"patientActions": "Patient actions"
+  ,"patientSaveChanges": "Save changes"
+  ,"patientEditReviewHint": "Confirm the updated details before saving."
+  ,"patientOverview": "Patient overview"
+  ,"patientHistory": "Clinical history"
+  ,"patientNoCasesHint": "Start the first case or visit from this patient record."
+  ,"estimated": "estimated"
+  ,"patientInformationTab": "Patient information"
+  ,"patientMedicalTab": "Medical background"
+  ,"patientCasesTab": "Cases"
+  ,"breadcrumbLabel": "Breadcrumb"
+  ,"patientDetails": "Patient details"
+  ,"patientNewCase": "New case"
+  ,"caseDetails": "Case details"
+  ,"editCase": "Edit case"
+  ,"caseRecordedInformation": "Recorded information"
+  ,"caseDetailsSections": "Case details sections"
+  ,"caseTab_overview": "Case overview"
+  ,"caseTab_information": "Case information"
+  ,"ashaPatientIneligible": "This patient is not eligible for an ASHA visit."
+  ,"caseTab_visits": "Visits"
+  ,"caseTab_review": "Review"
+  ,"caseMlrNumber": "MLR number"
+  ,"caseType": "Case type"
+  ,"responsibleOfficer": "Responsible medical officer"
+  ,"caseStatus": "Status"
+  ,"caseOpened": "Case opened"
+  ,"caseVisitCount": "Visits"
+  ,"caseVisitHistory": "Visit history"
+  ,"caseAddVisit": "Add visit"
+  ,"caseVisit": "Visit"
+  ,"caseVisitRecord": "Visit record"
+  ,"caseVisitSections": "Visit sections"
+  ,"caseVisitArrival": "Arrival date and time"
+  ,"caseVisitPlace": "Visit place"
+  ,"caseVisitPlace_hospital": "Hospital"
+  ,"caseVisitPlace_home": "Home"
+  ,"caseVisitPlace_village": "Village"
+  ,"caseVisitPlace_other": "Other"
+  ,"caseVisitTab_overview": "Overview"
+  ,"caseVisitTab_observations": "Observations"
+  ,"caseVisitTab_injuries": "Injuries"
+  ,"caseVisitTab_treatment": "Treatment and follow-up"
+  ,"caseVisitTab_evidence": "Evidence"
+  ,"caseVisitTab_doses": "Doses"
+  ,"caseNoVisits": "No visits have been recorded for this case."
+  ,"caseNoRecordedInformation": "No information has been recorded in this section yet."
+  ,"caseAddVisitFailed": "The visit could not be added. Please try again."
+  ,"caseReviewSummary": "Case summary"
+  ,"caseRecordedFields": "case fields recorded"
+  ,"caseVisitsRecorded": "visits recorded"
+  ,"caseOutstandingItems": "outstanding items"
+  ,"caseLevelInformation": "Case-level information"
+  ,"toastDismiss": "Dismiss notification"
+  ,"askAntaraShort": "Ask Antara"
+  ,"caseSelectPatient": "Select patient"
+  ,"caseStepLegal": "Police & consent"
+  ,"caseStepRegistration": "Registration"
+  ,"caseStepInformation": "Case information"
+  ,"caseIdentityTitle": "Case registration"
+  ,"caseIdentityHint": "Choose the case type and record information that belongs to this case, not to a visit."
+  ,"caseLegalTitle": "Police and consent"
+  ,"caseLegalHint": "Record legal, police and consent information that remains with the case."
+  ,"caseInformationTitle": "Case information"
+  ,"caseInformationHint": "Record the incident and history that belong to this case. Visit findings are added from the Visits tab."
+  ,"caseNoAdditionalFields": "No additional case information is required for this case type."
+  ,"caseNoLegalFields": "This case type has no additional police or consent fields."
+  ,"caseReviewTitle": "Review case"
+  ,"caseReviewHint": "Confirm the case-level information. Add clinical findings later from a visit."
+  ,"caseConfirmTitle": "Case details confirmed"
+  ,"caseConfirmHint": "I reviewed the case information and will record visit details from the Visits tab."
+  ,"caseEditReviewHint": "Review the updated case information before saving."
+  ,"caseEditConfirmHint": "I reviewed these case-level changes and confirmed they are correct."
+  ,"caseVisitStepDetails": "Visit details"
+  ,"caseVisitStepClinical": "Clinical findings"
+  ,"caseVisitStepCare": "Care & evidence"
+  ,"caseVisitDetailsHint": "Record when and where this visit took place."
+  ,"caseVisitClinicalHint": "Only information collected during this visit belongs here."
+  ,"caseVisitReviewHint": "Review this visit before saving it to the case."
+  ,"caseSaveVisit": "Save visit"
+  ,"caseEditVisit": "Edit visit"
+  ,"caseSaveChanges": "Save changes"
+  ,"caseNoVisitsTitle": "No visits yet"
+  ,"caseChangePatient": "Change patient"
+  ,"formCol_type": "Item type"
+  ,"formCol_description": "Description"
+  ,"formCol_seal_reference": "Seal reference"
+  ,"formCol_collected_at": "Collected at"
+  ,"formCol_evidence_index": "Evidence item number"
+  ,"formCol_handed_to": "Handed to"
+  ,"formCol_receipt_reference": "Receipt reference"
+  ,"formCol_handed_at": "Handed at"
+  ,"formItem": "Item"
+  ,"patientProfileSections": "Patient profile sections"
+  ,"patientNumber": "Patient number"
+}

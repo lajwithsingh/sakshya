@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mlc-voice.local/schemas/llm_structuring.schema.json",
+  "title": "LLM structured-output contract for the doctor's narration (provider-portable)",
+  "description": "Portable subset for Claude (output_config.format json_schema), Gemini (responseFormat) and OpenAI (text.format strict): every field required, additionalProperties false, no min/max/oneOf/$ref, <= 16 union types. 'not_stated' / empty string / null mean the doctor did not say it. Convert with src/engine/normalize.ts.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "stated_injury_count": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "Total injuries the doctor SAID; null if not said. Do not count yourself."
+    },
+    "no_other_injuries_statement": {
+      "type": "boolean",
+      "description": "true only if the doctor explicitly said there are no other injuries."
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Exact words from the narration for the two case-level fields; empty string when not said.",
+      "properties": {
+        "stated_injury_count": {
+          "type": "string"
+        },
+        "no_other_injuries_statement": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "stated_injury_count",
+        "no_other_injuries_statement"
+      ]
+    },
+    "wounds": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "n": {
+            "type": "integer",
+            "description": "Order in which the doctor described the wound, from 1."
+          },
+          "region": {
+            "type": "string",
+            "enum": [
+              "scalp",
+              "forehead",
+              "face",
+              "eyebrow",
+              "eyelid",
+              "eye",
+              "cheek",
+              "nose",
+              "lip",
+              "chin",
+              "jaw",
+              "ear",
+              "neck",
+              "shoulder",
+              "chest",
+              "abdomen",
+              "back",
+              "lower_back",
+              "flank",
+              "buttock",
+              "groin",
+              "arm",
+              "elbow",
+              "forearm",
+              "wrist",
+              "hand",
+              "palm",
+              "finger",
+              "thumb",
+              "hip",
+              "thigh",
+              "knee",
+              "leg",
+              "calf",
+              "ankle",
+              "foot",
+              "heel",
+              "toe",
+              "axilla",
+              "mouth",
+              "teeth",
+              "genitalia",
+              "perineum",
+              "other",
+              "not_stated"
+            ]
+          },
+          "side": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right",
+              "midline",
+              "bilateral",
+              "not_stated"
+            ],
+            "description": "PATIENT's side. not_stated unless the doctor said it."
+          },
+          "site_detail": {
+            "type": "string",
+            "description": "Plain words (front/back, upper third...). Empty string if not said."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "abrasion",
+              "contusion",
+              "laceration",
+              "incised_wound",
+              "stab_wound",
+              "puncture_wound",
+              "chop_wound",
+              "firearm_wound",
+              "burn",
+              "bite_mark",
+              "swelling",
+              "fracture",
+              "other",
+              "not_stated"
+            ]
+          },
+          "length_cm": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "cm only; mm divided by 10; any other unit (inch) -> null."
+          },
+          "width_cm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "depth_cm": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "depth_desc": {
+            "type": "string",
+            "enum": [
+              "skin_deep",
+              "subcutaneous",
+              "muscle_deep",
+              "bone_deep",
+              "cavity_deep",
+              "not_probed",
+              "not_stated"
+            ]
+          },
+          "nature": {
+            "type": "string",
+            "enum": [
+              "simple",
+              "grievous",
+              "dangerous_to_life",
+              "kept_under_observation",
+              "opinion_reserved",
+              "not_stated"
+            ],
+            "description": "Only what the doctor said. Never infer."
+          },
+          "weapon": {
+            "type": "string",
+            "enum": [
+              "blunt",
+              "sharp",
+              "sharp_pointed",
+              "firearm",
+              "thermal",
+              "chemical",
+              "animal_bite",
+              "not_determinable",
+              "not_stated"
+            ],
+            "description": "Doctor's opinion only. A relative's story is not a weapon finding."
+          },
+          "bns116_clause": {
+            "type": "string",
+            "enum": [
+              "a",
+              "b",
+              "c",
+              "d",
+              "e",
+              "f",
+              "g",
+              "h",
+              "not_stated"
+            ]
+          },
+          "age_desc": {
+            "type": "string",
+            "description": "Age/colour as said, else empty string."
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Exact words copied from the narration for each filled field; empty string when the field is not_stated/null/empty.",
+            "properties": {
+              "region": {
+                "type": "string"
+              },
+              "side": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "size": {
+                "type": "string"
+              },
+              "depth": {
+                "type": "string"
+              },
+              "nature": {
+                "type": "string"
+              },
+              "weapon": {
+                "type": "string"
+              },
+              "bns116_clause": {
+                "type": "string"
+              },
+              "age_desc": {
+                "type": "string"
+              },
+              "site_detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "region",
+              "side",
+              "type",
+              "size",
+              "depth",
+              "nature",
+              "weapon",
+              "bns116_clause",
+              "age_desc",
+              "site_detail"
+            ]
+          }
+        },
+        "required": [
+          "n",
+          "region",
+          "side",
+          "site_detail",
+          "type",
+          "length_cm",
+          "width_cm",
+          "depth_cm",
+          "depth_desc",
+          "nature",
+          "weapon",
+          "bns116_clause",
+          "age_desc",
+          "evidence"
+        ]
+      }
+    }
+  },
+  "required": [
+    "stated_injury_count",
+    "no_other_injuries_statement",
+    "evidence",
+    "wounds"
+  ]
+}

@@ -1,0 +1,49 @@
+.staff-directory-page,.staff-form-page{font-family:'Manrope Variable','Manrope','Segoe UI',sans-serif;font-synthesis:none}
+.staff-directory-page .directory-tools{padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.staff-directory-page .search-control{box-sizing:border-box;width:min(330px,100%);min-height:40px;padding:0 13px!important;border:1px solid var(--control-border)!important;border-radius:999px!important;background:#fff!important;box-shadow:none!important}
+.staff-directory-page .search-control input[type=search]{width:100%;height:38px;margin:0;padding:0 5px!important;border:0!important;border-radius:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;appearance:none;-webkit-appearance:none;color:#354258;font-family:inherit;font-size:.82rem;font-weight:450}
+.staff-directory-page .search-control input[type=search]::-webkit-search-decoration,.staff-directory-page .search-control input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
+.staff-directory-page .search-control:focus-within{border-color:var(--action)!important}
+.staff-directory-page .staff-table{font-family:inherit;font-size:.82rem}
+.staff-directory-page .staff-table thead th{font-size:.67rem}
+.staff-directory-page .staff-table tbody th{font-weight:600}
+.staff-directory-page .staff-name-copy strong{font-size:.84rem;letter-spacing:-.012em}
+.staff-directory-page .staff-row-actions button{font-family:inherit;font-size:.78rem;font-weight:550}
+.staff-record-row{cursor:pointer;outline:0}
+.staff-record-row:focus-visible{box-shadow:inset 3px 0 var(--action)}
+.staff-form-page{grid-column:1/-1;min-width:0;border:1px solid var(--edge);border-radius:12px;overflow:hidden}
+.staff-form-hero .person-avatar{width:52px;height:52px;flex:none;font-size:.9rem;outline:1px solid rgb(0 0 0/.08);outline-offset:-1px}
+.staff-form-panel{min-height:340px}
+.staff-form-section{display:grid;align-content:start;gap:18px}
+.staff-form-section>header>span{display:block;margin-bottom:3px;color:#7d8797;font-size:.67rem;font-weight:650;letter-spacing:.07em;text-transform:uppercase}
+.staff-form-section>header h2{margin:0;color:#27354a;font-size:.98rem;letter-spacing:-.015em}
+.staff-form-section>header p{margin:5px 0 0;color:#7a8495;font-size:.78rem}
+.staff-role-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0;padding:0;border:0}
+.staff-role-grid label{display:grid;grid-template-columns:auto auto minmax(0,1fr);align-items:center;gap:11px;min-height:92px;padding:15px;border:1px solid var(--control-border);border-radius:10px;background:#fff;cursor:pointer}
+.staff-role-grid label[data-selected=true]{border-color:var(--action);background:var(--action-soft)}
+.staff-role-grid input{width:16px;height:16px;margin:0;accent-color:var(--action)}
+.staff-role-grid .metric-icon{width:38px;height:38px}
+.staff-role-grid label>span:last-child{display:grid;gap:3px}
+.staff-role-grid strong{color:#344258;font-size:.84rem}
+.staff-role-grid small{color:#788396;font-size:.7rem;line-height:1.4}
+.staff-form-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px;margin:0}
+.staff-form-fields>div{display:grid;grid-template-columns:minmax(145px,.42fr) 1fr;gap:14px;align-items:center;padding:12px 0;border-top:1px solid #edf0f4}
+.staff-form-fields dt{color:#747f91;font-size:.74rem}
+.staff-form-fields dd{margin:0}
+.staff-form-fields input{box-sizing:border-box;width:100%;min-height:39px;padding:8px 10px;border:1px solid var(--control-border);border-radius:8px;background:#fff;color:#354258;font:500 .8rem/1.35 'Manrope Variable','Manrope',system-ui,sans-serif;outline:0}
+.staff-review .case-review-summary strong{overflow:hidden;font-size:.92rem;text-overflow:ellipsis;white-space:nowrap}
+.staff-form-state{margin:0;padding:30px;color:var(--muted)}
+.staff-details-page{grid-column:1/-1;min-width:0;border:1px solid var(--edge);border-radius:12px;overflow:hidden;font-family:'Manrope Variable','Manrope','Segoe UI',sans-serif;font-synthesis:none}
+.staff-details-page .case-details-page-head nav button{padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.staff-details-page .case-details-tabs span{display:inline-flex;align-items:center;min-height:43px;border-bottom:2px solid var(--action);color:var(--action);font-size:.82rem;font-weight:650}
+.staff-details-page .case-details-patient .person-avatar{width:52px;height:52px;flex:none;font-size:.9rem;outline:1px solid rgb(0 0 0/.08);outline-offset:-1px}
+.staff-details-panel{min-height:300px}
+.staff-details-card>header{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #edf0f4}
+.staff-details-card>header h2{margin:0;color:#27354a;font-size:.98rem;letter-spacing:-.015em}
+.staff-details-card .case-details-fields{margin-top:0}
+.staff-details-management{display:flex;justify-content:flex-end;gap:9px;padding:14px 20px;border-top:1px solid #edf0f4;background:#fff}
+.staff-details-management button{min-height:38px;padding:8px 14px;border:1px solid var(--control-border);border-radius:8px;background:#fff;font:600 .78rem/1 'Manrope Variable','Manrope',sans-serif}
+.staff-details-management .danger-action{border-color:#f0c7c4;color:#b42318}
+@media(hover:hover){.staff-role-grid label:hover{border-color:var(--control-border-hover)}.staff-record-row:hover{background:#fafbfe}}
+@media(max-width:800px){.staff-role-grid,.staff-form-fields{grid-template-columns:1fr}.staff-form-fields>div{grid-template-columns:minmax(120px,.4fr) 1fr}}
+@media(max-width:600px){.staff-form-fields>div{grid-template-columns:1fr;gap:5px}}

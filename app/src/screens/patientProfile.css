@@ -1,0 +1,55 @@
+.patient-profile{display:grid;gap:0;width:100%;max-width:none;margin:0;overflow:visible;color:#26344a;border:0;border-radius:0;background:#fff;box-shadow:none}
+.patient-profile-page-head{padding:15px 20px 12px;background:#fff}
+.patient-profile-page-head h1{margin:7px 0 0;color:#202a37;font-size:1.34rem;line-height:1.2;letter-spacing:-.03em}
+.patient-profile-breadcrumb{display:flex;align-items:center;gap:7px;color:#7b8595;font-size:.72rem}
+.patient-profile-breadcrumb a{color:#788397;text-decoration:none}
+.patient-profile-breadcrumb svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.patient-profile-breadcrumb span{color:#4358d5;font-weight:600}
+.patient-profile-hero{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:18px 20px 15px;border-bottom:1px solid #edf0f4;background:#fff}
+.patient-profile-person{display:flex;align-items:center;gap:13px;min-width:0}
+.patient-profile-person .person-avatar{width:54px;height:54px;font-size:1.04rem;outline:1px solid rgb(0 0 0/.1);outline-offset:-1px}
+.patient-profile-person h2{margin:0 0 5px;color:#202a37;font-size:1.08rem;line-height:1.2;letter-spacing:-.02em}
+.patient-profile-person p{display:flex;align-items:center;gap:8px;margin:0;color:#7a8495;font-size:.78rem}
+.patient-profile-person p span{color:#4f5c70;font-weight:600;font-variant-numeric:tabular-nums}
+.patient-profile-person p i{width:3px;height:3px;border-radius:50%;background:#c5cad2}
+.patient-profile-actions{display:flex;align-items:center;gap:9px;flex:none}
+.patient-profile-actions :is(button,a){min-height:36px;padding:7px 12px;font-size:.82rem}
+.patient-profile-actions svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hospital-workspace .patient-profile-edit{border-color:transparent;background:transparent;color:#536077}
+.patient-profile-tabs{display:flex;gap:25px;overflow-x:auto;padding:0 20px;border-bottom:1px solid #e3e7ee;background:#fff;overscroll-behavior-inline:contain}
+.hospital-workspace .patient-profile-tabs button,.hospital-workspace .patient-profile-tabs button[aria-selected=true]{min-height:42px;padding:9px 1px 11px;border:0;border-bottom:2px solid transparent;border-radius:0;background:transparent;color:#707b8f;font-size:.82rem;font-weight:550;white-space:nowrap}
+.hospital-workspace .patient-profile-tabs button[aria-selected=true]{border-bottom-color:#4358d5;color:#4358d5;font-weight:650}
+.patient-profile-tab-panel{display:grid;align-content:start;gap:0;min-width:0;padding:20px;background:#fff}
+.patient-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0}
+.patient-info-card{min-width:0;padding:2px 28px 0 0;background:#fff}
+.patient-info-card+.patient-info-card{padding-right:0;padding-left:28px;border-left:1px solid #edf0f4}
+.patient-info-card>header{display:flex;align-items:center;gap:9px;margin-bottom:11px}
+.patient-info-card>header>span{display:grid;place-items:center;width:27px;height:27px;border-radius:7px;background:#f0f2ff;color:#4358d5}
+.patient-info-card>header svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.patient-info-card h2,.patient-cases h2{margin:0;font-size:.93rem;letter-spacing:-.015em}
+.patient-info-card dl{display:grid;gap:0;margin:0}
+.patient-info-card dl>div{display:grid;grid-template-columns:minmax(118px,.42fr) 1fr;gap:14px;padding:11px 0;border-top:1px solid #edf0f4}
+.patient-info-card dt{color:#7a8494;font-size:.74rem}
+.patient-info-card dd{margin:0;color:#354258;font-size:.82rem;font-weight:520;overflow-wrap:anywhere}
+.patient-medical-card{width:min(100%,720px);padding-right:0}
+.patient-cases{padding:2px 0 0;background:#fff}
+.patient-cases>header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:10px}
+.patient-cases>header span{display:block;margin-bottom:3px;color:#7c8595;font-size:.68rem;font-weight:650;letter-spacing:.07em;text-transform:uppercase}
+.patient-cases>header>a{color:#4358d5;font-size:.82rem;font-weight:650;text-decoration:none}
+.patient-cases-count{display:grid;place-items:center;min-width:28px;height:28px;padding-inline:7px;border-radius:7px;background:#eef0ff;color:#4358d5;font-size:.78rem;font-variant-numeric:tabular-nums}
+.patient-case-table-wrap{border-top:1px solid #edf0f4}
+.patient-case-table a,.case-register-table a{color:#344ec8;font-weight:600;text-decoration:none}
+.patient-cases-empty{padding:22px 0 8px;text-align:center;color:#707b8f}
+.patient-cases-empty strong{color:#354258}
+.patient-cases-empty p{margin:5px 0 0;font-size:.82rem}
+.patient-profile-mode{display:grid;justify-items:end;gap:2px;color:#7a8495;font-size:.7rem}.patient-profile-mode strong{color:#4358d5;font-size:.82rem}
+.patient-profile-form-panel{min-height:310px}.patient-profile-form .patient-info-card dd{min-width:0}.patient-profile-form .patient-info-card :is(input:not([type=radio]):not([type=checkbox]),select,textarea){box-sizing:border-box;width:100%;min-height:38px;padding:8px 10px;border:1px solid #cfd5df;border-radius:8px;background:#fff;color:#354258;font:500 .8rem/1.35 'Manrope Variable','Manrope',system-ui,sans-serif;box-shadow:none;outline:none}.patient-profile-form .patient-info-card textarea{min-height:58px;resize:vertical}.patient-profile-form .patient-info-card :is(input,select,textarea):focus{border-color:#6072ee;box-shadow:0 0 0 3px rgb(67 88 213/.1)}.patient-profile-form .patient-info-card :is(input,select,textarea):disabled{background:#f5f6f8;color:#98a0ae}
+.patient-inline-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.patient-inline-options label{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 8px;border:1px solid #cfd5df;border-radius:8px;color:#687386;font-size:.73rem;cursor:pointer}.patient-inline-options label[data-selected=true]{border-color:#4358d5;background:#f1f3ff;color:#354dcc}.patient-inline-options input{width:13px;height:13px;margin:0;accent-color:#4358d5}
+.patient-inline-age{display:grid;grid-template-columns:minmax(90px,1fr) auto;gap:8px;align-items:center}.patient-inline-age label{display:flex;align-items:center;gap:6px;color:#737d8e;font-size:.69rem}.patient-inline-age label input{width:14px;height:14px;margin:0;accent-color:#4358d5}.patient-field-error{display:block;margin-top:5px;color:#b23838;font-size:.68rem}
+.patient-form-review{display:grid;gap:16px}.patient-save-summary{padding:16px 18px;border:1px solid #e0e4eb;border-radius:9px;background:#fafbfc}.patient-save-summary strong{font-size:.86rem}.patient-save-summary p{margin:4px 0 0;color:#778194;font-size:.76rem}
+.detail-form-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;padding:14px 20px;border-top:1px solid #e3e7ee;background:#fff}.hospital-workspace .detail-form-actions button{box-sizing:border-box;min-width:100px;height:40px;padding:0 16px;border:1px solid #d8dde6;border-radius:8px;background:#fff;color:#526076;font:650 .8rem/1 'Manrope Variable','Manrope',system-ui,sans-serif}.hospital-workspace .detail-form-actions .detail-form-cancel{margin-right:auto;border-color:transparent}.hospital-workspace .detail-form-actions .form-primary{border-color:#4358d5;background:#4358d5;color:#fff}.hospital-workspace .detail-form-actions button:disabled{cursor:not-allowed;opacity:.48}
+@media(hover:hover){.hospital-workspace .detail-form-actions button:enabled:hover{background:#f5f6f9}.hospital-workspace .detail-form-actions .form-primary:enabled:hover{background:#354dcc}.patient-inline-options label:hover{border-color:#9aa6e8}}
+@media(prefers-reduced-motion:no-preference){.hospital-workspace .detail-form-actions button{transition:background-color 150ms ease-out,border-color 150ms ease-out,scale 150ms ease-out}.hospital-workspace .detail-form-actions button:enabled:active{scale:.96}}
+@media(hover:hover){.patient-profile-breadcrumb a:hover,.patient-cases a:hover{text-decoration:underline}.hospital-workspace .patient-profile-tabs button:hover{color:#4358d5}.hospital-workspace .patient-profile-edit:hover{background:#f3f5f8;color:#28364d}}
+@media(max-width:800px){.patient-profile-hero{align-items:flex-start;flex-direction:column}.patient-profile-grid{grid-template-columns:1fr}.patient-info-card{padding-right:0}.patient-info-card+.patient-info-card{margin-top:20px;padding:20px 0 0;border-top:1px solid #edf0f4;border-left:0}.patient-cases li{grid-template-columns:1fr auto}.patient-case-officer{grid-column:1}.patient-case-report{grid-column:2;grid-row:2}}
+@media(max-width:540px){.patient-profile-page-head{padding-inline:16px}.patient-profile-hero{padding:17px 16px}.patient-profile-person{align-items:flex-start}.patient-profile-person .person-avatar{width:50px;height:50px}.patient-profile-person p{flex-wrap:wrap;gap:6px}.patient-profile-actions{width:100%}.patient-profile-actions :is(button,a){flex:1}.patient-profile-mode{justify-items:start}.patient-profile-tabs{gap:18px;padding-inline:16px}.patient-profile-tab-panel{padding:17px 16px}.patient-info-card dl>div{grid-template-columns:1fr;gap:3px}.patient-inline-options{grid-template-columns:1fr}.detail-form-actions{padding-inline:16px}.hospital-workspace .detail-form-actions button{min-width:88px}}

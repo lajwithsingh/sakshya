@@ -1,0 +1,294 @@
+{
+  "form_id": "poisoning",
+  "version": "1.0.0",
+  "title": "Suspected or evident poisoning",
+  "status": "draft_pending_faculty_review",
+  "sources": {
+    "DGHS-2025": {
+      "title": "DGHS MoHFW Hospital Manual, April 2025, medicolegal considerations",
+      "url": "https://vmmc-sjh.mohfw.gov.in/sites/default/files/Hospital%20Manual%2C%20April%202025%2C%20DGHS%2C%20MoHFW%20-%2001.04.2025.pdf",
+      "source_type": "central_hospital_manual"
+    },
+    "MOHFW-MLC": {
+      "title": "MoHFW Guideline for Medico Legal Work, Appendix V",
+      "url": "https://mohfw.gov.in/sites/default/files/Appen%20V%20%28192-193%29.pdf",
+      "source_type": "central_guideline"
+    }
+  },
+  "rules": [
+    {
+      "id": "MLC-ID",
+      "scope": "case",
+      "severity": "block",
+      "title": "Patient hospital identifier",
+      "require": [
+        "patient.patient_number"
+      ],
+      "message": "Patient hospital identifier is required before finalisation.",
+      "gap_question": {
+        "en": "What is the patient hospital number?",
+        "hi-Latn": "Patient ka hospital number kya hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-MLC",
+          "pinpoint": "all MLC form columns and identification",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-ARRIVAL",
+      "scope": "case",
+      "severity": "block",
+      "title": "Arrival date and time",
+      "require": [
+        "encounter.arrived_at"
+      ],
+      "message": "Arrival date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When did the patient arrive?",
+        "hi-Latn": "Patient kab aaya?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.02 date and time of admission",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-EXAM",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examination date and time",
+      "require": [
+        "encounter.examined_at"
+      ],
+      "message": "Examination date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When was the examination performed?",
+        "hi-Latn": "Examination kab hua?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-MLC",
+          "pinpoint": "history and general physical examination",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-HISTORY",
+      "scope": "case",
+      "severity": "block",
+      "title": "Attributed alleged history",
+      "require": [
+        "case.alleged_history"
+      ],
+      "message": "Attributed alleged history is required before finalisation.",
+      "gap_question": {
+        "en": "Who gave the history, and what exposure do they allege?",
+        "hi-Latn": "History kisne di aur kya exposure alleged hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-MLC",
+          "pinpoint": "consent and brief history",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-DOCTOR",
+      "scope": "case",
+      "severity": "block",
+      "title": "Examining doctor registration",
+      "require": [
+        "case.examining_doctor.registration_number"
+      ],
+      "message": "Examining doctor registration is required before finalisation.",
+      "gap_question": {
+        "en": "What is the examining doctor's registration number?",
+        "hi-Latn": "Examining doctor ka registration number kya hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-MLC",
+          "pinpoint": "MLC signed by medical officer",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-POLICE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Police intimation",
+      "require": [
+        "case.police_intimation.status"
+      ],
+      "message": "Police intimation is required before finalisation.",
+      "gap_question": {
+        "en": "Has police been informed, and when?",
+        "hi-Latn": "Police ko inform kiya gaya, aur kab?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-MLC",
+          "pinpoint": "police post registration or intimation",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "MLC-DISPOSITION",
+      "scope": "case",
+      "severity": "block",
+      "title": "Disposition",
+      "require": [
+        "case.disposition"
+      ],
+      "message": "Disposition is required before finalisation.",
+      "gap_question": {
+        "en": "What is the patient's disposition?",
+        "hi-Latn": "Patient ka disposition kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.03 discharge of MLC",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "POI-SUBSTANCE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Alleged substance",
+      "require": [
+        "poisoning.substance_alleged"
+      ],
+      "message": "Alleged substance is required before finalisation.",
+      "gap_question": {
+        "en": "What substance is alleged or suspected?",
+        "hi-Latn": "Kaunsa substance alleged ya suspected hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-MLC",
+          "pinpoint": "nature of poisoning suspected",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "POI-TIME",
+      "scope": "case",
+      "severity": "block",
+      "title": "Exposure date and time",
+      "require": [
+        "poisoning.exposure_at"
+      ],
+      "message": "Exposure date and time is required before finalisation.",
+      "gap_question": {
+        "en": "When was the suspected exposure?",
+        "hi-Latn": "Suspected exposure kab hua?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-MLC",
+          "pinpoint": "brief history and suspected poisoning",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "POI-ROUTE",
+      "scope": "case",
+      "severity": "block",
+      "title": "Alleged route",
+      "require": [
+        "poisoning.route"
+      ],
+      "message": "Alleged route is required before finalisation.",
+      "gap_question": {
+        "en": "What route of exposure is alleged, or is it unknown?",
+        "hi-Latn": "Exposure ka route kya alleged hai, ya unknown hai?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-MLC",
+          "pinpoint": "brief history of poisoning",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "POI-FINDINGS",
+      "scope": "case",
+      "severity": "block",
+      "title": "Symptoms, signs and investigations",
+      "require": [
+        "poisoning.clinical_findings"
+      ],
+      "message": "Symptoms, signs and investigations is required before finalisation.",
+      "gap_question": {
+        "en": "What symptoms, signs and investigations were recorded?",
+        "hi-Latn": "Kaunse symptoms, signs aur investigations record hue?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-MLC",
+          "pinpoint": "general physical examination and investigations",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "POI-SEAL",
+      "scope": "case",
+      "severity": "block",
+      "title": "Preserved material seal and handover",
+      "require": [
+        "evidence_items.seal_number"
+      ],
+      "message": "Preserved material seal and handover is required before finalisation.",
+      "gap_question": {
+        "en": "What material was preserved, sealed and handed over, or why was none collected?",
+        "hi-Latn": "Kya material preserve, seal aur handover hua, ya collect kyun nahi hua?"
+      },
+      "citations": [
+        {
+          "source": "MOHFW-MLC",
+          "pinpoint": "paragraphs 12 and 13 preservation sealing and CFSL handover",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "POI-TREATMENT",
+      "scope": "case",
+      "severity": "block",
+      "title": "Treatment and outcome",
+      "require": [
+        "poisoning.treatment_summary"
+      ],
+      "message": "Treatment and outcome is required before finalisation.",
+      "gap_question": {
+        "en": "What treatment was given and what is the current condition?",
+        "hi-Latn": "Kya treatment diya aur current condition kya hai?"
+      },
+      "citations": [
+        {
+          "source": "DGHS-2025",
+          "pinpoint": "2.01 suspected poisoning is MLC",
+          "verified": false
+        }
+      ]
+    }
+  ],
+  "prohibited_fields": []
+}

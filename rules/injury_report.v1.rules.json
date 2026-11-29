@@ -1,0 +1,614 @@
+{
+  "form_id": "injury_report",
+  "version": "1.2.0",
+  "title": "Medico-legal injury report: per-wound completeness (generic, pre-state-proforma)",
+  "status": "draft_pending_faculty_review",
+  "reviewed_by": null,
+  "effective_from": "2026-11-28",
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-11-27",
+      "change": "First rule set for the Round 2 demo. Built from hospital SOP field lists; every pinpoint still to be checked by a forensic faculty member."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-11-27",
+      "change": "Nature values per AIIMS Rishikesh SOP (dangerous_to_life, opinion_reserved); new R-W10 (BNS s.116 clause for grievous); SOP pinpoints filled by section/page, still verified:false."
+    },
+    {
+      "version": "1.2.0",
+      "date": "2026-11-27",
+      "change": "After review: side required for every region except nose/chin (midline allowed); new regions (axilla, mouth, teeth, genitalia, perineum, other) with R-W11; burns exempt from length x width; R-W12 warn for dangerous_to_life clause; R-C03 warn when no alleged history; R-H01 requires the account text; TEAM-SAFETY source points to an existing file."
+    }
+  ],
+  "vocab": {
+    "side_exempt_regions": [
+      "nose",
+      "chin"
+    ],
+    "size_exempt_types": [
+      "fracture",
+      "burn",
+      "other"
+    ],
+    "depth_required_types": [
+      "laceration",
+      "incised_wound",
+      "stab_wound",
+      "puncture_wound",
+      "chop_wound",
+      "firearm_wound"
+    ]
+  },
+  "sources": {
+    "SOP-RISHIKESH": {
+      "title": "AIIMS Rishikesh Medico-legal Manual 2025, 'SOP Medico-legal Case' (no page numbers; cited by section heading)",
+      "date": "2025",
+      "url": "https://aiimsrishikesh.edu.in/images/upload_documents/MLC%20SOP.pdf",
+      "source_type": "hospital_sop"
+    },
+    "SOP-RAJKOT": {
+      "title": "AIIMS Rajkot Medico-Legal Manual (SOP) v1.0, 2024-25 (28 pp.)",
+      "date": "2024-25",
+      "url": "https://aiimsrajkot.edu.in/sites/default/files/inline-files/Medico-Legal%20Manual%20%28SOP%29%20AIIMS%20Rajkot_compressed.pdf",
+      "source_type": "hospital_sop"
+    },
+    "HC-GAUTAM": {
+      "title": "Gautam v State of Rajasthan (Rajasthan HC), as reported by LiveLaw",
+      "date": "2026-03-18",
+      "url": "https://www.livelaw.in/high-court/rajasthan-high-court/rajasthan-high-court-vague-medical-reports-uniform-medico-legal-guidelines-526887",
+      "source_type": "court_order_secondary_report"
+    },
+    "AUDIT-MYLAPALLI": {
+      "title": "Mylapalli et al., J Forensic Leg Med 2025;112:102859",
+      "date": "2025-04-01",
+      "url": "https://www.sciencedirect.com/science/article/abs/pii/S1752928X25000605",
+      "source_type": "peer_reviewed_audit"
+    },
+    "TEAM-SAFETY": {
+      "title": "MLC Voice safety rule (not a legal requirement); see docs/BLUEPRINT.md section 10, failure modes",
+      "date": "2026-11-27",
+      "url": "docs/BLUEPRINT.md",
+      "source_type": "team_safety_rule"
+    },
+    "BNS-116": {
+      "title": "Bharatiya Nyaya Sanhita 2023, s.116 (grievous hurt), clauses (a)-(h)",
+      "date": "2023-12-25",
+      "url": "https://www.indiacode.nic.in/bitstream/123456789/20062/1/a202345.pdf",
+      "source_type": "statute"
+    }
+  },
+  "rules": [
+    {
+      "id": "R-C01",
+      "scope": "case",
+      "severity": "block",
+      "title": "Total injury count or explicit 'no other injuries'",
+      "assert": {
+        "or": [
+          {
+            "!=": [
+              {
+                "var": "stated_injury_count"
+              },
+              null
+            ]
+          },
+          {
+            "==": [
+              {
+                "var": "no_other_injuries_statement"
+              },
+              true
+            ]
+          }
+        ]
+      },
+      "message": "State the total number of injuries, or confirm there are no other injuries.",
+      "gap_question": {
+        "en": "How many injuries in total? Or say: no other injuries.",
+        "hi-Latn": "Total kitni injuries hain? Ya boliye: aur koi injury nahi."
+      },
+      "citations": [
+        {
+          "source": "TEAM-SAFETY",
+          "pinpoint": "Missing-wound guard",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "R-C02",
+      "scope": "case",
+      "severity": "block",
+      "title": "Stated count matches the wound table",
+      "when": {
+        "!=": [
+          {
+            "var": "stated_injury_count"
+          },
+          null
+        ]
+      },
+      "assert": {
+        "==": [
+          {
+            "var": "stated_injury_count"
+          },
+          {
+            "var": "wound_count"
+          }
+        ]
+      },
+      "message": "You said {stated_injury_count} injuries; the table has {wound_count}. Describe the missing one or correct the count.",
+      "gap_question": {
+        "en": "You said {stated_injury_count} injuries but I have {wound_count}. Which one is missing?",
+        "hi-Latn": "Aapne {stated_injury_count} injuries boli, table mein {wound_count} hain. Kaunsi chhooti?"
+      },
+      "citations": [
+        {
+          "source": "TEAM-SAFETY",
+          "pinpoint": "Missing-wound guard",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "R-C03",
+      "scope": "case",
+      "severity": "warn",
+      "title": "No alleged history recorded",
+      "assert": {
+        "!=": [
+          {
+            "var": "alleged_history"
+          },
+          null
+        ]
+      },
+      "message": "No alleged history is recorded. Record the informant's account, or note that no informant was available.",
+      "gap_question": {
+        "en": "Who brought the patient, and what do they say happened?",
+        "hi-Latn": "Patient ko kaun laaya, aur unke hisaab se kya hua?"
+      },
+      "citations": [
+        {
+          "source": "SOP-RISHIKESH",
+          "pinpoint": "Annexure header: 'brought by' and brief history",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-W01",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Site of injury",
+      "require": [
+        "region"
+      ],
+      "message": "Wound {n}: site is required.",
+      "gap_question": {
+        "en": "Wound {n}, {type}: where exactly?",
+        "hi-Latn": "Wound {n}, {type}: kis jagah par hai?"
+      },
+      "citations": [
+        {
+          "source": "SOP-RISHIKESH",
+          "pinpoint": "'Details of injuries': site in plain anatomical words, front/back",
+          "verified": false
+        },
+        {
+          "source": "SOP-RAJKOT",
+          "pinpoint": "Annexure U, p.12, column 'Situation'",
+          "verified": false
+        },
+        {
+          "source": "HC-GAUTAM",
+          "pinpoint": "report had no details of 'the part of the body injured'",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-W02",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Side of the body (left, right or midline)",
+      "when": {
+        "!": {
+          "in": [
+            {
+              "var": "region"
+            },
+            {
+              "var": "vocab.side_exempt_regions"
+            }
+          ]
+        }
+      },
+      "require": [
+        "side"
+      ],
+      "message": "Wound {n} ({region}): side is required: left, right or midline.",
+      "gap_question": {
+        "en": "Wound {n}, {region}: patient's left, right, or midline?",
+        "hi-Latn": "Wound {n}, {region}: patient ka left, right, ya midline?"
+      },
+      "citations": [
+        {
+          "source": "SOP-RISHIKESH",
+          "pinpoint": "'Details of injuries': describe head to toe, left to right, front to back (side implied; faculty to confirm as a required field)",
+          "verified": false
+        },
+        {
+          "source": "TEAM-SAFETY",
+          "pinpoint": "Laterality guard",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "R-W03",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Type of injury",
+      "require": [
+        "type"
+      ],
+      "message": "Wound {n}: type of injury (abrasion, contusion, laceration ...) is required.",
+      "gap_question": {
+        "en": "Wound {n}, {site}: what type of injury?",
+        "hi-Latn": "Wound {n}, {site}: injury ka type kya hai?"
+      },
+      "citations": [
+        {
+          "source": "SOP-RISHIKESH",
+          "pinpoint": "'Details of injuries': type (abrasion, bruise/contusion, laceration, incision, stab/puncture, fracture-dislocation, burns)",
+          "verified": false
+        },
+        {
+          "source": "SOP-RAJKOT",
+          "pinpoint": "Annexure U, p.12, column 'Type of injury'",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-W04",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Size in centimetres (length x width)",
+      "when": {
+        "!": {
+          "in": [
+            {
+              "var": "type"
+            },
+            {
+              "var": "vocab.size_exempt_types"
+            }
+          ]
+        }
+      },
+      "require": [
+        "length_cm",
+        "width_cm"
+      ],
+      "message": "Wound {n} ({site}): length and width in cm are required.",
+      "gap_question": {
+        "en": "Wound {n}, {site}, {type}: size? Length by width, in centimetres.",
+        "hi-Latn": "Wound {n}, {site}, {type}: size batayein, length by width, cm mein."
+      },
+      "citations": [
+        {
+          "source": "SOP-RISHIKESH",
+          "pinpoint": "'Details of injuries': dimension, length x breadth in cm",
+          "verified": false
+        },
+        {
+          "source": "SOP-RAJKOT",
+          "pinpoint": "Annexure U, p.12, column 'Size'",
+          "verified": false
+        },
+        {
+          "source": "AUDIT-MYLAPALLI",
+          "pinpoint": "size missing in 80% of reports assessed for it (n=186)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-W05",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Depth for open wounds",
+      "when": {
+        "in": [
+          {
+            "var": "type"
+          },
+          {
+            "var": "vocab.depth_required_types"
+          }
+        ]
+      },
+      "require_any": [
+        "depth_cm",
+        "depth_desc"
+      ],
+      "message": "Wound {n} ({site}, {type}): depth is required (in cm, or skin/muscle/bone/cavity deep, or 'not probed').",
+      "gap_question": {
+        "en": "Wound {n}, {site}, {type}: how deep? Or say: not probed.",
+        "hi-Latn": "Wound {n}, {site}, {type}: kitna deep hai? Ya boliye: not probed."
+      },
+      "citations": [
+        {
+          "source": "SOP-RISHIKESH",
+          "pinpoint": "'Details of injuries': depth where possible, else 'not probed'",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-W06",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Nature of injury (doctor's opinion)",
+      "require": [
+        "nature"
+      ],
+      "message": "Wound {n} ({site}): nature is required: simple, grievous, dangerous to life, kept under observation, or opinion reserved.",
+      "gap_question": {
+        "en": "Wound {n}, {site}: nature? Simple, grievous, dangerous to life, kept under observation, or opinion reserved.",
+        "hi-Latn": "Wound {n}, {site}: nature kya hai? Simple, grievous, dangerous to life, kept under observation, ya opinion reserved."
+      },
+      "citations": [
+        {
+          "source": "SOP-RISHIKESH",
+          "pinpoint": "'Opinion': nature Simple / Grievous / Dangerous to life; may be reserved or kept under observation",
+          "verified": false
+        },
+        {
+          "source": "HC-GAUTAM",
+          "pinpoint": "report had 'no details of the nature of the injuries'",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-W07",
+      "scope": "wound",
+      "severity": "warn",
+      "title": "Weapon or object (opinion)",
+      "require": [
+        "weapon"
+      ],
+      "message": "Wound {n} ({site}): weapon or object class not stated.",
+      "gap_question": {
+        "en": "Wound {n}, {site}: blunt, sharp, firearm, or not determinable?",
+        "hi-Latn": "Wound {n}, {site}: blunt, sharp, firearm, ya not determinable?"
+      },
+      "citations": [
+        {
+          "source": "SOP-RAJKOT",
+          "pinpoint": "Annexure U, p.12, column 'Nature of weapon'; p.10, Q.5 (sharp/blunt)",
+          "verified": false
+        },
+        {
+          "source": "HC-GAUTAM",
+          "pinpoint": "report had no details of 'the weapon used'",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-W08",
+      "scope": "wound",
+      "severity": "warn",
+      "title": "Age or colour of injury",
+      "require": [
+        "age_desc"
+      ],
+      "message": "Wound {n} ({site}): age or colour of the injury not stated.",
+      "gap_question": {
+        "en": "Wound {n}, {site}: how old does it look, or what colour?",
+        "hi-Latn": "Wound {n}, {site}: kitni purani lagti hai, ya colour kya hai?"
+      },
+      "citations": [
+        {
+          "source": "SOP-RAJKOT",
+          "pinpoint": "Annexure U, p.12, column 'Duration'",
+          "verified": false
+        },
+        {
+          "source": "AUDIT-MYLAPALLI",
+          "pinpoint": "no report described the age or colour of an injury",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-W09",
+      "scope": "wound",
+      "severity": "warn",
+      "title": "Size looks implausible: confirm",
+      "when": {
+        "!=": [
+          {
+            "var": "length_cm"
+          },
+          null
+        ]
+      },
+      "assert": {
+        "<=": [
+          0.1,
+          {
+            "var": "length_cm"
+          },
+          40
+        ]
+      },
+      "message": "Wound {n} ({site}): length {length_cm} cm looks unusual. Confirm the number.",
+      "gap_question": {
+        "en": "Wound {n}: I heard {length_cm} centimetres long. Is that right?",
+        "hi-Latn": "Wound {n}: maine {length_cm} cm suna. Sahi hai?"
+      },
+      "citations": [
+        {
+          "source": "TEAM-SAFETY",
+          "pinpoint": "Misheard-number guard",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "R-W10",
+      "scope": "wound",
+      "severity": "block",
+      "title": "BNS s.116 clause for a grievous injury",
+      "when": {
+        "==": [
+          {
+            "var": "nature"
+          },
+          "grievous"
+        ]
+      },
+      "require": [
+        "bns116_clause"
+      ],
+      "message": "Wound {n} ({site}) is grievous: state the clause of BNS section 116 (a to h).",
+      "gap_question": {
+        "en": "Wound {n}, {site} is grievous. Which clause of section 116, a to h?",
+        "hi-Latn": "Wound {n}, {site} grievous hai. Section 116 ka kaunsa clause, a se h?"
+      },
+      "citations": [
+        {
+          "source": "SOP-RISHIKESH",
+          "pinpoint": "'Opinion': 'Specify the clause of Section 116 BNS for declaring the injury to be grievous'",
+          "verified": false
+        },
+        {
+          "source": "BNS-116",
+          "pinpoint": "s.116 clauses (a)-(h)",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-W11",
+      "scope": "wound",
+      "severity": "block",
+      "title": "Describe a site outside the list",
+      "when": {
+        "==": [
+          {
+            "var": "region"
+          },
+          "other"
+        ]
+      },
+      "require": [
+        "site_detail"
+      ],
+      "message": "Wound {n}: region is 'other'; describe the site in words.",
+      "gap_question": {
+        "en": "Wound {n}: where exactly is it? Describe the site.",
+        "hi-Latn": "Wound {n}: exact jagah batayein."
+      },
+      "citations": [
+        {
+          "source": "SOP-RISHIKESH",
+          "pinpoint": "'Details of injuries': site in plain anatomical words",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-W12",
+      "scope": "wound",
+      "severity": "warn",
+      "title": "Dangerous to life: consider stating BNS s.116(h)",
+      "when": {
+        "==": [
+          {
+            "var": "nature"
+          },
+          "dangerous_to_life"
+        ]
+      },
+      "require": [
+        "bns116_clause"
+      ],
+      "message": "Wound {n} ({site}) is dangerous to life: consider stating the BNS s.116 clause (usually (h)). Faculty to confirm whether this should block.",
+      "gap_question": {
+        "en": "Wound {n}: which clause of section 116, if any?",
+        "hi-Latn": "Wound {n}: section 116 ka clause, agar hai?"
+      },
+      "citations": [
+        {
+          "source": "BNS-116",
+          "pinpoint": "s.116(h): hurt which endangers life",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "id": "R-H01",
+      "scope": "history",
+      "severity": "block",
+      "title": "Alleged history is recorded and attributed to a named informant",
+      "require": [
+        "text_original",
+        "informant_name",
+        "informant_relation"
+      ],
+      "message": "Alleged history: the account, the informant's name and the relation are required.",
+      "gap_question": {
+        "en": "Who gave this account, and how are they related to the patient?",
+        "hi-Latn": "Yeh history kisne di, aur patient se kya rishta hai?"
+      },
+      "citations": [
+        {
+          "source": "SOP-RISHIKESH",
+          "pinpoint": "Annexure header: 'brought by' and brief history",
+          "verified": false
+        },
+        {
+          "source": "TEAM-SAFETY",
+          "pinpoint": "Hearsay attribution",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "id": "R-H02",
+      "scope": "history",
+      "severity": "block",
+      "title": "Informant confirmed the read-back",
+      "assert": {
+        "==": [
+          {
+            "var": "readback_confirmed"
+          },
+          true
+        ]
+      },
+      "message": "Alleged history: the informant has not confirmed the read-back.",
+      "gap_question": {
+        "en": "Ask the informant to confirm the read-back.",
+        "hi-Latn": "Informant se read-back confirm karwaiye."
+      },
+      "citations": [
+        {
+          "source": "TEAM-SAFETY",
+          "pinpoint": "Read-back guard",
+          "verified": true
+        }
+      ]
+    }
+  ]
+}

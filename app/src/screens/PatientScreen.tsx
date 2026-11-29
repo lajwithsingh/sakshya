@@ -423,6 +423,8 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
   if (selected.icon === 'chats') { context.visibleCount = chats.length; context.selectedChat = !!selectedChat; }
   if (inCaseDetail) Object.assign(context, caseContext, { rows: [] });
   if (drawerCase) Object.assign(context, { view: 'forms', formId: drawerCase, formSection });
+  const onAntaraPage = selected.icon === 'voice';
+  useEffect(() => { if (onAntaraPage) setAntaraOpen(false); }, [onAntaraPage]);
   const contextKey = JSON.stringify(context);
   useEffect(() => {
     const snapshot: WorkspaceContext = JSON.parse(contextKey);
@@ -454,7 +456,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
       {...(editPatient?{patientId:editPatient}:{})}
       onRegistered={id => { setFormRevision(v => v + 1); if(returnToCase)setPanel({panel:'new-case',patient:id});else window.location.hash='patients?id='+id; }} />
     : null;
-  const drawer = !admin&&(antaraOpen||panel==='antara')?<SideDrawer title={copy['controllerName']??'Antara'} subtitle={copy['askAntaraShort']??'Clinical voice assistant'} closeLabel={copy['drawerClose']??'Close'} onClose={()=>{setAntaraOpen(false);if(panel==='antara')closeDrawer();}}>
+  const drawer = !admin&&!onAntaraPage&&(antaraOpen||panel==='antara')?<SideDrawer title={copy['controllerName']??'Antara'} subtitle={copy['askAntaraShort']??'Clinical voice assistant'} closeLabel={copy['drawerClose']??'Close'} onClose={()=>{setAntaraOpen(false);if(panel==='antara')closeDrawer();}}>
     <section className="antara-side-panel" data-active={callActive}>
       <button type="button" className="antara-side-blob sculpture-plinth voice-blob-trigger" data-state={voiceState} aria-label={copy[callActive?'callEnd':'callStart']} aria-pressed={callActive} disabled={voiceState==='connecting'} onClick={()=>void(callActive?stopCall():startCall())}>
         <span className="voice-blob" data-state={voiceState} aria-hidden="true"><VoiceSculpture/></span>

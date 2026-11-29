@@ -22,3 +22,6 @@ application_default_credentials.json
 # Local planning documents
 /docs/plan.md
 /docs/spec.md
+
+# Private demo script (kept locally, not in the repo)
+docs/DEMO.md

@@ -298,6 +298,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
           }
         },
         onAssistantTranscript: (text) => { sawSpeechPreview=false; setPreview(''); setInterim(''); addLine('assistant', text); },
+        onEndRequested: () => { void stopCall(); },
         onIdleCheck: () => { setDiagnostics(d=>[...d,{event:'idle',at:Date.now()}]); addLine('system', copy['callQuietCheck'] ?? ''); },
         onToolResult: (result) => {
           setDiagnostics(d=>[...d,{event:'tool',at:Date.now(),tool:result.name,code:result.code}]);

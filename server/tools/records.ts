@@ -116,6 +116,8 @@ export const controlDeclarations = [
 ];
 
 export const workspaceContextDeclaration = declaration('get_workspace_context', 'Read the current dashboard view, visible results, selection and filters. Use for any question about this screen, even after navigation.', {}, []);
+export const endCallDeclaration = declaration('end_call',
+  'End the voice call. Use only after the practitioner clearly says they are finished or asks to end the call, and only after you have saved anything pending and said a one-line goodbye.',{},[]);
 export const clinicalDestinations = ['assistant','forms','patients','case-history','reports'];
 export const clinicalViewDeclaration = declaration('open_workspace_view','Open a page within this practitioner’s workspace.',{
   view:{type:'STRING',enum:clinicalDestinations},

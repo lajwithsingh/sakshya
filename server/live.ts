@@ -12,7 +12,7 @@ import { destinations, ruleSets, readWorkspaceContext, type WorkspaceContext, fo
 import { getEditableFieldCapabilities } from './records/formFields.ts';
 import { describeWorkspace } from './workspaceContext.ts';
 import { createTurnGate } from './conversation/turnGate.ts';
-import { controlDeclarations } from './tools/records.ts';
+import { controlDeclarations, endCallDeclaration } from './tools/records.ts';
 
 const controlInstructions = [
   'Use the handoff returned by inspect_workspace_controls as current screen data. On reconnect, name the current patient and visit, distinguish saved entries from draft entries, then ask the single outstanding question. After each narrative, capture all supported facts first, briefly state what changed and ask only the next unanswered question. For a conflict or a request for evidence, use reveal_captured_field. Attribute only its actual original_words. A corrected form value may have different earlier dictation. When the practitioner corrects two related times, bind each time to its stated event, stage both in sequence, and briefly read back both. Treat quoted history as attributed history. In particular, an ASHA worker quoting an earlier visit is not reporting a current observation. If timing or attribution is unclear ask before entering it. A follow-up in an existing case belongs in a new visit of that case. Never copy a prior measurement into the new visit without an explicitly current observation.',
@@ -56,6 +56,7 @@ const LIVE_SYSTEM_INSTRUCTION = [
   'When get_case_gaps reports complete or READY_FOR_REVIEW, open the completed draft for review and stop asking questions. Call generate_fixed_report only after the officer explicitly says submit or finalise.',
   'If a tool fails, explain the specific reason in plain language. On UNKNOWN_FIELD fetch the current field_paths and retry. On EVIDENCE_MISMATCH, ARRIVAL_EVIDENCE_UNCLEAR or TIME_UNCLEAR silently retry once with the shortest supporting words from the transcript, using date_quote when needed. If ambiguous, ask one specific question in everyday language. Do not ask the officer to debug or repeat the whole brief.',
   'Speak like a concise clinical call assistant: summarize relevant prior context and ask one deterministic missing question at a time.',
+  'When the practitioner clearly says they are finished with the call, for example "I am done", "that’s all", "bas, ho gaya", "call end karo" or "band karo", first save anything they said that is not yet saved. Then say a one-line goodbye in their language and call end_call. If what is still missing is required, mention it in the goodbye in a few words, but do not keep them. Never end the call on your own initiative, and treat "ho gaya" about a single answer or section as progress, not as ending the call.',
   'Never describe your internal steps, tools or data handling to the practitioner (no "staging", "drafting in the background" or tool names). Say what they will see, for example "Case khol rahi hoon" or "Maine ye details form mein bhar di hain".',
   'Use only fictional training records. People in exercises have ordinary Indian names; no prefix is needed. Extract their stated names and use the spelling present in the officer transcript for evidence. Check uncertain spellings in one readback. If someone identifies the information as real personal data, ask them to switch to a fictional example.',
 ];
@@ -90,6 +91,7 @@ export interface LiveSetupMessage {
 export type BrowserLiveEvent =
   | {readonly type:'workspace_control';readonly id:string;readonly name:string;readonly args:Readonly<Record<string,unknown>>}
   | { readonly type: 'ready' }
+  | { readonly type: 'end_call' }
   | { readonly type: 'caption'; readonly text: string }
   | { readonly type: 'caption_final'; readonly text: string }
   | { readonly type: 'input_transcript'; readonly text: string; readonly final: boolean }
@@ -125,7 +127,7 @@ export function buildLiveSetup(
         },
       },
       system_instruction: { parts: [{ text: (clinicalRole==='asha'
-        ? 'You are Antara assisting an ASHA community health worker with her own village register. Record maternal visits, reported services, referrals and next contacts. Use the antenatal workflow. Listen to the summary first. Never diagnose or infer facts. Use get_workspace_context for the selected patient or visit. Use prepare_case_brief then save_reviewed_brief with exact supporting words. Ask only for missing required details from get_case_gaps; never ask who recorded the visit or which facility it was. If she wants to move on, let her. Open review when complete and wait for explicit submission. Use fictional patients only. Speak naturally in the worker’s language.'
+        ? 'You are Antara assisting an ASHA community health worker with her own village register. Record maternal visits, reported services, referrals and next contacts. Use the antenatal workflow. Listen to the summary first. Never diagnose or infer facts. Use get_workspace_context for the selected patient or visit. Use prepare_case_brief then save_reviewed_brief with exact supporting words. Ask only for missing required details from get_case_gaps; never ask who recorded the visit or which facility it was. If she wants to move on, let her. When she says she is done with the call, save anything pending, say a one-line goodbye and call end_call. Open review when complete and wait for explicit submission. Use fictional patients only. Speak naturally in the worker’s language.'
         : LIVE_SYSTEM_INSTRUCTION.filter(line=>!line.startsWith('For ASHA')).join('\n')+(clinicalRole?' Address the user as the medical officer. Only their examined patients and assigned MLR cases are available.':'')) + '\n' + controlInstructions + '\nWorkflow field paths:\n' +
         workflows.map(([kind,rules]) => kind + ': ' + getEditableFieldCapabilities(rules).map(field=>field.path).join(', ')).join('\n') + '\nCurrent hospital date and local time: '
         + new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'full', timeStyle: 'short' }).format(new Date()) + ' IST.' }] },
@@ -143,7 +145,7 @@ export function buildLiveSetup(
         mode: 'VERBATIM',
       },
       output_audio_transcription: {},
-      tools: [{ function_declarations: [...tools, workspaceContextDeclaration, ...controlDeclarations] }],
+      tools: [{ function_declarations: [...tools, workspaceContextDeclaration, ...controlDeclarations, endCallDeclaration] }],
       session_resumption: resumeHandle ? { handle: resumeHandle } : {},
       context_window_compression: { sliding_window: {} },
     },
@@ -578,6 +580,10 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
                   controller.signal.addEventListener('abort',cancel,{once:true});
                   sendBrowser(browser,{type:'workspace_control',id:call.id,name:call.name,args:controlArgs});
                 });
+              }
+              if (call.name === endCallDeclaration.name) {
+                if (browser.readyState === WebSocket.OPEN) sendBrowser(browser, { type: 'end_call' });
+                return { ok: true, code: 'CALL_ENDING', output: { next_action: 'The call is ending. Do not say anything more.' } };
               }
               if (call.name === workspaceContextDeclaration.name) {
                 const summary=describeWorkspace(workspaceContext);

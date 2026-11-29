@@ -1,5 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
-  <rect width="192" height="192" rx="42" fill="#007b7e"/>
-  <path d="M53 63h26l17 18 17-18h26v66h-26v-29l-17 18-17-18v29H53z" fill="#f4f5f6"/>
-  <circle cx="145" cy="48" r="15" fill="#76d2ad"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 512 512">
+  <title>Sakshya</title>
+  <defs>
+    <!-- Manrope lowercase "s", emboldened to match the sakshya wordmark -->
+    <path id="s" d="M534 -28Q351 -28 230 48.5Q109 125 80 260L166 276Q193 176 292.5 116Q392 56 536 56Q683 56 769.5 119Q856 182 856 290Q856 349 830 386.5Q804 424 728.5 455Q653 486 506 526Q352 568 266.5 607.5Q181 647 146.5 696.5Q112 746 112 818Q112 904 163 970Q214 1036 304 1073Q394 1110 512 1110Q631 1110 726.5 1070.5Q822 1031 880.5 960.5Q939 890 948 798L862 782Q843 895 746.5 960.5Q650 1026 506 1026Q371 1028 285.5 971Q200 914 200 822Q200 771 229 734.5Q258 698 330 668Q402 638 530 606Q692 565 782.5 523Q873 481 909.5 425Q946 369 946 286Q946 139 836 55.5Q726 -28 534 -28Z" stroke-width="170" stroke-linejoin="round"/>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="#ffffff"/>
+  <use href="#s" transform="translate(57.5 358.8) scale(0.19 -0.19)" fill="#202a37" stroke="#202a37"/>
+  <use href="#s" transform="translate(258.9 358.8) scale(0.19 -0.19)" fill="#4358d5" stroke="#4358d5"/>
 </svg>

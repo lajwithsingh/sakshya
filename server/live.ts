@@ -80,6 +80,10 @@ export interface LiveSetupMessage {
     };
     readonly output_audio_transcription: Record<string, never>;
     readonly tools: readonly [{ readonly function_declarations: typeof recordToolDeclarations }];
+    /** Lets the server reconnect after Google closes the connection (about every 10 minutes) without losing the conversation. */
+    readonly session_resumption: { readonly handle?: string };
+    /** Keeps long audio sessions going past the context limit by summarising the oldest turns. */
+    readonly context_window_compression: { readonly sliding_window: Record<string, never> };
   };
 }
 
@@ -107,6 +111,7 @@ export function buildLiveSetup(
   location: string,
   modelId: string = LIVE_MODEL_ID,
   clinicalRole?: 'asha'|'medical-officer',
+  resumeHandle?: string,
 ): LiveSetupMessage {
   const workflows = [...loadWorkflowRuleFiles()].filter(([kind])=>!clinicalRole||(kind==='antenatal')===(clinicalRole==='asha'));
   const tools = clinicalRole ? [...recordToolsFor(workflows.map(([kind])=>kind)), clinicalViewDeclaration] : [...recordToolDeclarations,workspaceViewDeclaration];
@@ -139,6 +144,8 @@ export function buildLiveSetup(
       },
       output_audio_transcription: {},
       tools: [{ function_declarations: [...tools, workspaceContextDeclaration, ...controlDeclarations] }],
+      session_resumption: resumeHandle ? { handle: resumeHandle } : {},
+      context_window_compression: { sliding_window: {} },
     },
   };
 }
@@ -180,6 +187,16 @@ function parseToolCancellations(payload: string): string[] {
   return Array.isArray(cancellation?.['ids'])
     ? cancellation['ids'].filter((id): id is string => typeof id === 'string')
     : [];
+}
+
+/** The latest resumable handle Google sends during a session; reconnecting with it continues the same conversation. */
+export function parseSessionResumption(payload: string): string | null {
+  let parsed: unknown;
+  try { parsed = JSON.parse(payload) as unknown; } catch { return null; }
+  const root = asRecord(parsed);
+  const update = asRecord(root?.['sessionResumptionUpdate'] ?? root?.['session_resumption_update']);
+  const handle = update?.['newHandle'] ?? update?.['new_handle'];
+  return update?.['resumable'] !== false && typeof handle === 'string' && handle ? handle : null;
 }
 
 export function buildToolResponse(call: LiveToolCall, result: ToolResult) {
@@ -444,6 +461,10 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
     }, awaitingSpokenReply ? 5_000 : 12_000);
   }
   let toolQueue = Promise.resolve();
+  let resumeHandle: string | undefined;
+  let reconnects = 0;
+  let reorient = false;
+  let browserClosed = false;
   return {
     onOpen(_event, browser) {
       endSession = () => {
@@ -469,14 +490,19 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
             sendBrowser(browser,{type:'caption',text});
             if (!pendingTools.size) armQuietCheck(browser);
           });
-        upstream = new WebSocket(url, {
-          headers: { authorization: `Bearer ${accessToken}` },
+        const connect = (token: string, endpoint: string): void => {
+        const socket = new WebSocket(endpoint, {
+          headers: { authorization: `Bearer ${token}` },
         });
-        upstream.on('open', () => {
-          upstream?.send(JSON.stringify(buildLiveSetup(projectId, location, modelId,options.clinicalRole)));
+        upstream = socket;
+        socket.on('open', () => {
+          socket.send(JSON.stringify(buildLiveSetup(projectId, location, modelId,options.clinicalRole,resumeHandle)));
         });
-        upstream.on('message', (data) => {
+        socket.on('message', (data) => {
+          if (upstream !== socket) return;
           const payload = data.toString();
+          const handle = parseSessionResumption(payload);
+          if (handle) resumeHandle = handle;
           const browserEvents = parseVertexLiveMessage(payload);
           for (const browserEvent of browserEvents) {
             if (browserEvent.type === 'input_transcript') {
@@ -493,6 +519,11 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
             }
             if (browserEvent.type === 'output_transcript' || browserEvent.type === 'turn_complete') newOfficerTurn = true;
             if (browserEvent.type === 'output_transcript') captions?.reset();
+            if (browserEvent.type === 'ready') reconnects = 0;
+            if (browserEvent.type === 'ready' && reorient && upstream?.readyState === WebSocket.OPEN) {
+              reorient = false;
+              upstream.send(JSON.stringify(buildTextTurn('The voice connection was renewed. Do not greet again. Call inspect_workspace_controls and get_workspace_context, briefly say you are back, then continue from the next unanswered question.')));
+            }
             if (browserEvent.type === 'ready' && !options.textFirst && !startPromptSent && upstream?.readyState === WebSocket.OPEN) {
               startPromptSent = true;
               upstream.send(JSON.stringify(buildTextTurn('First inspect_workspace_controls. If a clinical handoff is present, orient the practitioner to that patient and visit and continue from the next question. Otherwise: '+(options.clinicalRole==='asha'?'Greet the ASHA worker and ask which patient or visit she wants to work on.':LIVE_START_PROMPT))));
@@ -606,12 +637,31 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
           }
           for (const browserEvent of browserEvents) sendBrowser(browser, browserEvent);
         });
-        upstream.on('error', () => {
-          sendBrowser(browser, { type: 'error', code: 'upstream_unavailable' });
+        // An error is always followed by close, which decides whether to reconnect.
+        socket.on('error', () => {});
+        socket.on('close', () => {
+          if (upstream !== socket || browserClosed || browser.readyState !== WebSocket.OPEN) return;
+          if (reconnects >= 3) {
+            sendBrowser(browser, { type: 'error', code: 'upstream_unavailable' });
+            browser.close(1011, 'Gemini Live session ended');
+            return;
+          }
+          // A resume that failed before the session was ready gets a fresh session instead of the same handle.
+          if (reconnects > 0) resumeHandle = undefined;
+          reconnects++;
+          // Google closes Live connections about every 10 minutes. Reconnect with a fresh token and resume the
+          // same conversation; server-side state (transcript, staged brief, tools) lives here and is unaffected.
+          if (!resumeHandle) reorient = true;
+          void resolveEndpoint(location).then(next => {
+            if (!browserClosed && browser.readyState === WebSocket.OPEN) connect(next.accessToken, next.url);
+          }).catch(() => {
+            if (browser.readyState !== WebSocket.OPEN) return;
+            sendBrowser(browser, { type: 'error', code: 'upstream_unavailable' });
+            browser.close(1011, 'Gemini Live session ended');
+          });
         });
-        upstream.on('close', () => {
-          if (browser.readyState < 2) browser.close(1011, 'Gemini Live session ended');
-        });
+        };
+        connect(accessToken, url);
       }).catch(() => {
         if (browser.readyState !== WebSocket.OPEN) return;
         sendBrowser(browser, { type: 'error', code: 'not_configured' });
@@ -664,6 +714,7 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
       } else if (message.type==='audio_end') captions?.send(frame);
     },
     onClose() {
+      browserClosed = true;
       if (endSession) options.sessionSignal?.removeEventListener('abort', endSession);
       captions?.close();
       navigation?.settle(false);

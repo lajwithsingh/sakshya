@@ -405,7 +405,7 @@ export function createRecordToolGateway(options: GatewayOptions) {
       case_ref:current.caseRef,case_type:item.caseType,status:item.status,committed:true,saved_fields:saved,
       changed_elsewhere:conflicts,remaining_gaps:gaps,
       ready_for_review:gaps.length===0,
-      next_action:gaps.length?'Read the original brief before asking. Ask only for one unresolved fact absent from it. Do not reconfirm saved facts.':'Open the completed draft for review and stop asking questions. Wait for an explicit submit or finalise instruction.',
+      next_action:gaps.length?'The case is now open on screen with the saved details. Tell the practitioner briefly, then ask the next question there. Read the original brief before asking. Ask only for one unresolved fact absent from it. Do not reconfirm saved facts.':'Open the completed draft for review and stop asking questions. Wait for an explicit submit or finalise instruction.',
     },{...caseFacts(item.details as CaseData,rules),recordId:item.id});
     lastBriefSave.set(item.id,options.transcript().length);
     current.result=result;

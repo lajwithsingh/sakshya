@@ -424,6 +424,8 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
   if (selected.icon === 'chats') { context.visibleCount = chats.length; context.selectedChat = !!selectedChat; }
   if (inCaseDetail) Object.assign(context, caseContext, { rows: [] });
   if (drawerCase) Object.assign(context, { view: 'forms', formId: drawerCase, formSection });
+  const screenPatient = panel === 'new-case' || panel === 'edit-patient' ? params.get('patient') : null;
+  if (screenPatient && !context.patientId) context.patientId = screenPatient;
   const onAntaraPage = selected.icon === 'voice';
   useEffect(() => { if (onAntaraPage) setAntaraOpen(false); }, [onAntaraPage]);
   const contextKey = JSON.stringify(context);

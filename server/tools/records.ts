@@ -87,7 +87,7 @@ export function recordToolsFor(workflows: readonly string[]): readonly ToolSchem
     date_quote: { type: 'STRING', description: 'Optional separate original date phrase when the clock and date came from different parts of the brief.' },
     idempotency_key: { type: 'STRING' },
   }, ['case_ref', 'field_path', 'value', 'evidence_quote']),
-  declaration('prepare_case_brief', 'Stage all facts from the opening narrative BEFORE speaking the first readback. Read-only. Supply either an existing case_ref or opening for a new encounter. Only include original officer evidence. Include every supported fact in fields; do not ask questions yet.', {
+  declaration('prepare_case_brief', 'Prepare the summary for saving, BEFORE speaking. Read-only: follow it immediately with save_reviewed_brief, which opens the case on screen. Supply either an existing case_ref or opening for a new encounter. Only include original officer evidence. Include every supported fact in fields; do not ask questions yet.', {
     case_ref:{type:'STRING'},
     opening:{type:'OBJECT',properties:{
       patient_ref:{type:'STRING'},new_patient_name:{type:'STRING'},case_type:{type:'STRING',enum:workflows},
@@ -262,7 +262,7 @@ export function createRecordToolGateway(options: GatewayOptions) {
     if(!opening && !resolved)return finish(name,args,'denied','INVALID_REFERENCE',null);
     if(resolved && ['closed','finalised'].includes(resolved.item.case.status))return finish(name,args,'denied','CASE_FINALISED',resolved.caseId);
     const kind=opening?.['case_type']??resolved?.item.case.caseType;
-    if(!isWorkflow(kind))return finish(name,args,'denied','CASE_TYPE_REQUIRED',null);
+    if(!isWorkflow(kind))return finish(name,args,'denied','CASE_TYPE_REQUIRED',null,{next_action:'Ask only which case type this is (assault, road traffic, poisoning, burns or sexual violence), then retry.'});
     const rules=options.workflowRules.get(kind);
     if(!rules)return finish(name,args,'failed','RULES_UNAVAILABLE',null);
     const history=options.transcript();
@@ -273,16 +273,16 @@ export function createRecordToolGateway(options: GatewayOptions) {
     const transcript=history.slice(evidenceFrom);
     if(opening && (!exactKeys(opening,['case_type','patient_ref','new_patient_name','arrived_at','date_quote','evidence_quote']) ||
       !resolveTimeEvidence(transcript,opening['evidence_quote'],opening['date_quote'],opening['arrived_at'],options.now())))
-      return finish(name,args,'denied','ARRIVAL_EVIDENCE_UNCLEAR',null);
+      return finish(name,args,'denied','ARRIVAL_EVIDENCE_UNCLEAR',null,{next_action:'Retry once with evidence_quote set to the exact words where the arrival time was said and date_quote for the day. If the summary has no arrival time, ask only when the patient arrived, then retry.'});
     if(opening && (Boolean(opening['new_patient_name'])===Boolean(opening['patient_ref']) ||
       (opening['patient_ref'] && !patients.has(String(opening['patient_ref'])))))
-      return finish(name,args,'denied','PATIENT_UNCLEAR',null);
+      return finish(name,args,'denied','PATIENT_UNCLEAR',null,{next_action:'Get the patient_ref without asking the practitioner: call get_workspace_context for the patient selected on screen, or search_patients with the spoken name. Then retry prepare_case_brief with that patient_ref. Ask only if several patients match.'});
     if(opening?.['new_patient_name']){
       const alias=opening['new_patient_name'];
       if(typeof alias!=='string' || alias.length<2 || alias.length>100 || (alias!=='Unidentified' && !transcript.toLowerCase().includes(alias.toLowerCase())))
-        return finish(name,args,'denied','PATIENT_UNCLEAR',null);
+        return finish(name,args,'denied','PATIENT_UNCLEAR',null,{next_action:'Use the patient name exactly as spoken, or get the patient_ref from get_workspace_context or search_patients, then retry prepare_case_brief.'});
       if(alias!=='Unidentified' && (await options.repository.searchPatientPage(options.principal,alias,null)).items.some(p=>p.displayName.toLowerCase()===alias.toLowerCase()))
-        return finish(name,args,'denied','PATIENT_MATCH_EXISTS',null);
+        return finish(name,args,'denied','PATIENT_MATCH_EXISTS',null,{next_action:'This patient is already registered. Call get_workspace_context or search_patients with the name, then retry prepare_case_brief with patient_ref instead of new_patient_name. Ask only if several patients match.'});
     }
     const form=getFormFields(rules);
     const supported = new Map<string,ReviewedField>(pending?.fields.map(field=>[field.path,field]));

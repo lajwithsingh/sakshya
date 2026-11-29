@@ -17,27 +17,6 @@
   },
   "rules": [
     {
-      "id": "MLC-ID",
-      "scope": "case",
-      "severity": "block",
-      "title": "Patient hospital identifier",
-      "require": [
-        "patient.patient_number"
-      ],
-      "message": "Patient hospital identifier is required before finalisation.",
-      "gap_question": {
-        "en": "What is the patient hospital number?",
-        "hi-Latn": "Patient ka hospital number kya hai?"
-      },
-      "citations": [
-        {
-          "source": "DGHS-2025",
-          "pinpoint": "2.02 complete patient record",
-          "verified": false
-        }
-      ]
-    },
-    {
       "id": "MLC-ARRIVAL",
       "scope": "case",
       "severity": "block",
@@ -61,7 +40,7 @@
     {
       "id": "MLC-EXAM",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Examination date and time",
       "require": [
         "encounter.examined_at"
@@ -101,30 +80,9 @@
       ]
     },
     {
-      "id": "MLC-DOCTOR",
-      "scope": "case",
-      "severity": "block",
-      "title": "Examining doctor registration",
-      "require": [
-        "case.examining_doctor.registration_number"
-      ],
-      "message": "Examining doctor registration is required before finalisation.",
-      "gap_question": {
-        "en": "What is the examining doctor's registration number?",
-        "hi-Latn": "Examining doctor ka registration number kya hai?"
-      },
-      "citations": [
-        {
-          "source": "DGHS-2025",
-          "pinpoint": "2.07 name designation and registration number",
-          "verified": false
-        }
-      ]
-    },
-    {
       "id": "MLC-POLICE",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Police intimation",
       "require": [
         "case.police_intimation.status"
@@ -145,7 +103,7 @@
     {
       "id": "MLC-DISPOSITION",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Disposition",
       "require": [
         "case.disposition"
@@ -229,7 +187,7 @@
     {
       "id": "AS-OPINION",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Doctor injury opinion",
       "require": [
         "assault.injury_opinion"
@@ -255,7 +213,7 @@
     {
       "id": "AS-SUBTYPE",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "General injury or firearm subtype",
       "require": [
         "assault.subtype"

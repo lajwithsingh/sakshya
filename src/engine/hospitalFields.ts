@@ -20,8 +20,6 @@ const sections: readonly [string, string, readonly string[]][] = [
     'patient.identification_mark_two',
   ]],
   ['mlc', 'visit', [
-    'encounter.facility_name',
-    'encounter.place_of_exam',
     'encounter.opd_number',
     'encounter.inpatient_number',
     'encounter.admitted_at',
@@ -33,8 +31,6 @@ const sections: readonly [string, string, readonly string[]][] = [
     'encounter.companion_relation',
     'encounter.companion_address',
     'encounter.exam_attendant',
-    'case.examining_doctor.name',
-    'case.examining_doctor.designation',
   ]],
   ['mlc', 'history', [
     'case.history_source',

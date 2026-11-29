@@ -13,7 +13,7 @@ export function snapshotReport(item: CaseSummary, patient: Pick<PatientSummary,'
   const maternal = data['maternal'] as { facility?: string; worker?: string } | undefined;
   const html = renderWorkflowReportHtml(data, rules, { mlcNumber: item.mlcNumber, patientName: patient.displayName,
     examinationDate: String(exam?.['examined_at'] ?? exam?.['arrived_at'] ?? ''),
-    doctorName: clinician?.name ?? maternal?.worker ?? clinician?.registration_number ?? 'Examining Medical Officer',
+    doctorName: clinician?.name ?? item.officerName ?? maternal?.worker ?? clinician?.registration_number ?? 'Examining Medical Officer',
     ...(clinician?.registration_number ? { doctorRegistration: clinician.registration_number } : {}),
     recordHeading: String(exam?.['facility_name'] ?? maternal?.facility ?? 'Clinical Record'), auditHeadHash });
   return { caseId: item.id, patientId: patient.id, patientNumber: patient.patientNumber, patientName: patient.displayName,

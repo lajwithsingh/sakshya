@@ -31,49 +31,9 @@
       ]
     },
     {
-      "id": "ANC-02",
-      "scope": "case",
-      "severity": "block",
-      "title": "Recording worker",
-      "require": [
-        "maternal.worker"
-      ],
-      "message": "Recording worker is outstanding.",
-      "gap_question": {
-        "en": "Who recorded the visit?",
-        "hi-Latn": "Visit kisne darj ki?"
-      },
-      "citations": [
-        {
-          "source": "MCP",
-          "verified": false
-        }
-      ]
-    },
-    {
-      "id": "ANC-03",
-      "scope": "case",
-      "severity": "block",
-      "title": "Village or facility",
-      "require": [
-        "maternal.facility"
-      ],
-      "message": "Village or facility is outstanding.",
-      "gap_question": {
-        "en": "Where did the visit take place?",
-        "hi-Latn": "Visit kahan hui?"
-      },
-      "citations": [
-        {
-          "source": "MCP",
-          "verified": false
-        }
-      ]
-    },
-    {
       "id": "ANC-04",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Pregnancy episode reference",
       "require": [
         "maternal.pregnancy_ref"
@@ -93,7 +53,7 @@
     {
       "id": "ANC-05",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Pregnancy history",
       "require": [
         "maternal.gravidity"
@@ -113,7 +73,7 @@
     {
       "id": "ANC-06",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Last menstrual period, as reported",
       "require": [
         "maternal.lmp"
@@ -133,7 +93,7 @@
     {
       "id": "ANC-07",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Expected delivery date from the card",
       "require": [
         "maternal.edd"
@@ -193,7 +153,7 @@
     {
       "id": "ANC-10",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Measurements and source",
       "require": [
         "maternal.measurements"
@@ -213,7 +173,7 @@
     {
       "id": "ANC-11",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Tests and recorded results",
       "require": [
         "maternal.tests"
@@ -281,7 +241,7 @@
     {
       "id": "ANC-14",
       "scope": "case",
-      "severity": "block",
+      "severity": "warn",
       "title": "Supplement use as reported",
       "require": [
         "maternal.supplements"

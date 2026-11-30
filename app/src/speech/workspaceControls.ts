@@ -91,6 +91,11 @@ export function createWorkspaceControls() {
       if(isField(element) && !(element instanceof HTMLInputElement && ['checkbox','radio','submit','button'].includes(element.type)))
         return {ok:false,code:'USE_FILL_CONTROL'};
       if(element.closest('.field-conflict') && args['decision_verified']!==true)return {ok:false,code:'ASK_FOR_RESOLUTION'};
+      // Confirmation tick-boxes and save / create / register / finalise buttons are the practitioner's decision.
+      const confirmation=element instanceof HTMLInputElement && element.type==='checkbox' && !!element.closest('.wizard-confirm,.case-form-confirm');
+      const committing=(element instanceof HTMLButtonElement || element instanceof HTMLInputElement) && (element.type==='submit' || /\b(?:save|create|register|submit|finali[sz]e|start draft)\b/i.test(element.textContent||element.value||''));
+      if((confirmation||committing) && args['save_requested']!==true)
+        return {ok:false,code:'ASK_TO_SAVE',output:{next_action:'Do not press this yourself. Ask the practitioner whether to save; press it only after they ask to save, create, register or finalise.'}};
       const chosen=element.dataset['resolutionNumber'];
       const stated=args['decision_numbers'];
       if(chosen!==undefined && Array.isArray(stated) && stated.length && !stated.includes(Number(chosen)))

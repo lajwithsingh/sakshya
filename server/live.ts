@@ -1,4 +1,4 @@
-import { reviewField } from './tools/briefReview.ts';
+import { approvesBrief, reviewField } from './tools/briefReview.ts';
 import { uniqueDateQuote } from './tools/clinicalTime.ts';
 import { numbersIn } from '../src/engine/evidence.ts';
 import { originalQuote } from './tools/voiceEvidence.ts';
@@ -37,6 +37,14 @@ const FORM_RULE = 'Most important rule: while a case or visit form is open, ask 
  * them: they are not on the case form, and listing them made her ask about police intimation. */
 function voiceFieldPaths(rules: Parameters<typeof getFormFields>[0]): string[] {
   return getFormFields(rules).filter(field=>field.editable && (field.required || !/^(?:case.police_intimation.|evidence_items.)/.test(field.path))).map(field=>field.path);
+}
+
+/** Words that ask for a record to be saved, created, registered, confirmed or finalised (English, Hinglish, Hindi). */
+const SAVE_WORDS = /\b(?:save|create|submit|register|finali[sz]e|darj|bana(?:o| do| dijiye)?|kar do|kardo)\b|सेव|सबमिट|दर्ज|बना दो|बनाओ|रजिस्टर|फाइनल/iu;
+
+/** Did the practitioner ask to save? Their latest message must say so, or be a plain yes to Antara's own save question. */
+export function saveRequested(latestReply: string, lastAssistantText: string): boolean {
+  return SAVE_WORDS.test(latestReply) || (approvesBrief(latestReply) && SAVE_WORDS.test(lastAssistantText));
 }
 
 export const LIVE_MODEL_ID = 'gemini-3.8-live';
@@ -486,6 +494,8 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
   let reorient = false;
   let browserClosed = false;
   let audioFrames = 0;
+  // What Antara said most recently, so a plain "haan" can be matched to her own save question.
+  let assistantSpeech = '';
   // A model turn that starts with no new input since its last finished turn is the model talking to itself
   // (repeating a question). Such speech is not forwarded. Input = practitioner speech, text, tool results, prompts.
   let inputSinceTurn = true;
@@ -546,6 +556,7 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
               newOfficerTurn = false;
             }
             if (browserEvent.type === 'output_transcript' || browserEvent.type === 'turn_complete') newOfficerTurn = true;
+            if (browserEvent.type === 'output_transcript') assistantSpeech = (assistantSpeech + ' ' + browserEvent.text).slice(-400);
             if (browserEvent.type === 'input_transcript') noteInput();
             if ((browserEvent.type === 'audio' || browserEvent.type === 'output_transcript') && !inputSinceTurn && !mutedTurn) {
               mutedTurn = true;
@@ -635,7 +646,9 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
                 if(call.name==='activate_workspace_control'){
                   const latestReply=sessionTranscript.slice(reviewCursor).trim().split('\n').at(-1)??'';
                   const quote=originalQuote(latestReply,call.args['decision_quote']);
-                  controlArgs={...call.args,decision_verified:!!quote,decision_numbers:quote?numbersIn(latestReply):[]};
+                  // Saving, creating, registering, finalising or ticking a confirmation needs the practitioner's own request.
+                  controlArgs={...call.args,decision_verified:!!quote,decision_numbers:quote?numbersIn(latestReply):[],
+                    save_requested:saveRequested(sessionTranscript.trim().split('\n').at(-1)??'',assistantSpeech)};
                 }
                 return new Promise<ToolResult>(resolve=>{
                   const finish=(result:ToolResult)=>{

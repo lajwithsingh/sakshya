@@ -1,4 +1,5 @@
 import { chatRevision, loadChats, type SavedChat } from './chats.ts';
+import { workspaceFetch } from '../data/workspace.ts';
 
 export function mergeChats(...lists: SavedChat[][]): SavedChat[] {
   const merged = new Map<string,SavedChat>();
@@ -25,7 +26,7 @@ export function createChatSync(onError: (failed: boolean)=>void) {
     for (const chat of [...pending.values()]) {
       if (stopped) break;
       try {
-        const response = await fetch('/api/v1/chats/'+chat.id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(chat)});
+        const response = await workspaceFetch('/api/v1/chats/'+chat.id,{method:'PUT',headers:{'content-type':'application/json'},body:JSON.stringify(chat)});
         if (!response.ok) throw new Error('Archive unavailable');
         if (pending.get(chat.id)===chat) pending.delete(chat.id);
       } catch { failed = true; }
@@ -43,7 +44,7 @@ export function createChatSync(onError: (failed: boolean)=>void) {
     enqueue,
     async restore(onLoad: (chats: SavedChat[])=>void) {
       try {
-        const response = await fetch('/api/v1/chats',{cache:'no-store'});
+        const response = await workspaceFetch('/api/v1/chats',{cache:'no-store'});
         if (!response.ok) throw new Error('Archive unavailable');
         const {data,importLocal} = await response.json() as {data:SavedChat[];importLocal:boolean};
         if (stopped) return;

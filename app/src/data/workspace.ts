@@ -25,7 +25,7 @@ export const workspace:{role:Persona|null;session:string;name:string;profileImag
 export const localKey=(key:string)=>workspace.role?['antara',workspace.role,workspace.account,key].join('.'):key;
 export function workspaceFetch(url:string,init:RequestInit={}){
   const headers=new Headers(init.headers);
-  if(workspace.session){headers.set('x-prototype-session',workspace.session);headers.set('authorization','Bearer '+workspace.session);}
+  if (workspace.session) headers.set('x-prototype-session', workspace.session);
   return globalThis.fetch(url,{...init,headers});
 }
 

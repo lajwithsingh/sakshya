@@ -70,6 +70,15 @@ export function createApp(config: RuntimeConfig) {
     await next();
   });
 
+  app.use('/api/*', async (context, next) => {
+    // Keep demo profile credentials separate from the hosting platform's IAM header.
+    const session = config.prototypeProfiles && context.req.header('x-prototype-session');
+    if (session?.startsWith('profile.')) {
+      context.req.raw.headers.set('authorization', 'Bearer ' + session);
+    }
+    await next();
+  });
+
   app.use('/api/live', async (context, next) => {
     const origin = context.req.header('origin');
     let originHost = '';
@@ -96,7 +105,11 @@ export function createApp(config: RuntimeConfig) {
     context.header('Cache-Control','no-store');
     if(!config.prototypeProfiles)return context.json({error:'Profile directory unavailable'},503);
     const origin=context.req.header('origin');
-    if(origin&&origin!==new URL(context.req.url).origin)return context.json({error:'Access denied'},403);
+    const publicUrl = new URL(context.req.url);
+    if (context.req.header('x-forwarded-proto')?.split(',')[0]?.trim() === 'https') {
+      publicUrl.protocol = 'https:';
+    }
+    if (origin && origin !== publicUrl.origin) return context.json({error:'Access denied'},403);
     const body=await context.req.json().catch(()=>null) as {role?:unknown;account?:unknown}|null;
     if(!body||!['admin','medical-officer','asha'].includes(String(body.role))||typeof body.account!=='string')return context.json({error:'Invalid profile'},422);
     try { return context.json({prototype:true,...await config.prototypeProfiles.selectProfile(body.role as PrototypeRole,body.account)}); }

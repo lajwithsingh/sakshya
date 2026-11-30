@@ -4,7 +4,7 @@ const word = /\d+(?:[.:/+-]\d+)*|[\p{L}\p{M}]+|[%+−-]/gu;
 
 /** Return a slice of the original narration. Formatting changes never become audit evidence. */
 export function originalQuote(narration: string, proposed: unknown): string | null {
-  if (typeof proposed !== 'string' || proposed.trim().length < 2 || proposed.length > 2000) return null;
+  if (typeof proposed !== 'string' || !proposed.trim() || proposed.length > 2000) return null;
   const query = proposed.trim();
   const tokens = [...query.matchAll(word)].map(token => token[0].toLowerCase());
   if (!tokens.length) return null;

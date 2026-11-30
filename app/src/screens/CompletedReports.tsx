@@ -1,3 +1,4 @@
+import {directoryRef,matchesDirectoryQuery} from '../data/voiceDirectory.ts';
 import {useEffect,useState} from 'react';
 
 import type {FormField} from '../../../server/records/formFields.ts';
@@ -93,17 +94,22 @@ export function CompletedReports({id='',copy,query='',patientNumber,revision,onC
     return()=>controller.abort();
   },[id,patientNumber,revision,attempt,copy,asha]);
   const needle=query.trim().toLocaleLowerCase();
-  const visible=entries.filter(item=>[item.patientName,item.patientNumber,item.mlcNumber,item.caseType.replaceAll('_',' ')].join(' ').toLocaleLowerCase().includes(needle));
+  const visible=entries.filter(item=>matchesDirectoryQuery(needle,[item.patientName,item.patientNumber,item.mlcNumber,item.caseType.replaceAll('_',' ')].join(' ')));
   useEffect(()=>{onCount?.(id?(report?1:0):visible.length);},[id,report,visible.length,onCount]);
 
-  if(id)return <section className="reports-page report-detail-page" aria-label={copy['completedReports']}>
+  if(id)return <section className="reports-page report-detail-page" data-open-record={status==='loaded'&&report?.caseId===id?id:undefined} aria-label={copy['completedReports']}>
     <header className="report-detail-heading"><nav aria-label={copy['breadcrumbLabel']??'Breadcrumb'}><a href="#reports">{copy['dashboardNavReports']??'Reports'}</a><span aria-hidden="true">›</span><strong>{copy['reportDetails']??'Report details'}</strong></nav><h1>{copy['reportDetails']??'Report details'}</h1></header>
     {status==='loading'&&<p role="status">{copy['reportsLoading']}</p>}
     {status==='error'&&<p role="alert">{copy['reportsFailed']} <button type="button" onClick={()=>setAttempt(value=>value+1)}>{copy['reportsRetry']}</button></p>}
     {status==='loaded'&&report&&<ArchivedReport report={report} patient={patient} officer={officer} caseRecord={caseRecord} copy={copy}/>}
   </section>;
 
-  return <section className="reports-page" aria-label={copy['completedReports']}>
+  return <section className="reports-page" ref={directoryRef({
+    kind:'report',query,state:status==='loaded'?'ready':status==='error'?'error':'loading',search:value=>onQueryChange?.(value),
+    rows:()=>visible.map(item=>({id:item.caseId,patientId:item.patientId,name:item.patientName,reference:item.mlcNumber,date:item.finalisedAt,
+      details:[copy['library_'+item.caseType]??item.caseType,reportDate.format(new Date(item.finalisedAt)),item.patientNumber],
+      open:()=>{window.location.hash='reports?id='+item.caseId;}})),
+  })} aria-label={copy['completedReports']}>
     <header className="directory-heading reports-heading"><div><h1>{asha?'Antenatal reports':copy['dashboardNavReports']??'Reports'}</h1><p>{asha?'Review pregnancy records, antenatal visits and follow-up plans.':copy['reportsPageHint']??'Review finalised clinical records and prepare print-ready copies.'}</p></div></header>
     <nav className="directory-tabs" aria-label={copy['dashboardNavReports']??'Reports'}><button type="button" aria-current="page">{copy['completedReports']??'Completed reports'}</button></nav>
     <div className="reports-toolbar"><div className="pd-count" aria-live="polite"><span className="pd-count-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7V3Zm8 0v5h4M10 13h6m-6 4h6"/></svg></span><strong>{status==='loading'?'…':visible.length}</strong>{copy['completedReports']??'Completed reports'}</div>
@@ -117,7 +123,7 @@ export function CompletedReports({id='',copy,query='',patientNumber,revision,onC
         <td><strong className="report-reference">{item.mlcNumber}</strong></td>
         <td>{asha?(latestVisits[item.caseId]?reportDate.format(new Date(latestVisits[item.caseId]!)):'—'):copy['library_'+item.caseType]??item.caseType.replaceAll('_',' ')}</td>
         <td>{reportDate.format(new Date(item.finalisedAt))}</td>
-        <td className="report-table-action"><a href={'#reports?id='+item.caseId}>{copy['readFullReport']??'View report'}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></a></td>
+        <td className="report-table-action"><a data-record-name={item.patientName} data-record-number={item.mlcNumber} href={'#reports?id='+item.caseId}>{copy['readFullReport']??'View report'}<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7 4 6 6-6 6"/></svg></a></td>
       </tr>)}</tbody>
     </table></div>:<p className="reports-state">{copy['noCompletedReports']}</p>)}
   </section>;

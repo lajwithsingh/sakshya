@@ -151,9 +151,10 @@ export function formRoutes(repository:RecordRepository|null, authenticate:Reques
     const newId=[digest.slice(0,8),digest.slice(8,12),'4'+digest.slice(13,16),'8'+digest.slice(17,20),digest.slice(20,32)].join('-');
     const alias=typeof body.alias==='string'?body.alias.trim():'';
     if(body.patientId ? !uuid.test(body.patientId) || alias : alias.length<2 || alias.length>100)return c.json({error:'INVALID_PATIENT'},422);
-    if(body.validateComplete===true){
+    if(c.var.actor.role==='asha' && (body.kind!=='antenatal'||!body.patientId))return c.json({error:'INVALID_PATIENT'},422);
+    if(body.validateComplete===true || c.var.actor.role==='asha'){
       const profile=body.patientId?await c.var.repo.getPatient(c.var.actor,body.patientId):null;
-      if(!profile)return c.json({error:'INVALID_PATIENT'},422);
+      if(!profile||(c.var.actor.role==='asha' && profile.patient.sex==='male'))return c.json({error:'INVALID_PATIENT'},422);
       const proposed:Record<string,unknown>={patient:{...profile.patient.registration,patient_number:profile.patient.patientNumber}};
       for(const [path,value] of Object.entries({...initialFields,...initialVisitFields}))setPath(proposed,path,value);
       setPath(proposed,'encounter.arrived_at',arrivedAt);

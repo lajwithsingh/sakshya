@@ -110,13 +110,15 @@ export function recordToolsFor(workflows: readonly string[]): readonly ToolSchem
 }
 export const recordToolDeclarations = recordToolsFor(clinicalWorkflows);
 export const controlDeclarations = [
-  declaration('reveal_captured_field','Open the section containing a captured field or the next outstanding question in the inspected record.',{scope:{type:'STRING'},field_path:{type:'STRING'}},['scope','field_path']),
-  declaration('capture_draft_reading','Enter a dictated reading in the currently inspected case or visit draft, even on another tab. Give the value in clear, formal clinical English (translate Hindi or Hinglish faithfully, adding nothing) and evidence_quote as the exact original words of the practitioner. This never submits the form. For wounds, value is an array of rows using only these keys: type, region, side, length_cm, width_cm, depth_cm (number), depth_desc (words such as "muscle deep"), nature, weapon, age_desc.',{
-    scope:{type:'STRING'},case_type:{type:'STRING'},field_path:{type:'STRING'},assessment_context:assessmentContext,value:{description:'Structured value in the form field type.'},evidence_quote:{type:'STRING'},date_quote:{type:'STRING'},
-  },['scope','case_type','field_path','value','evidence_quote']),
+  declaration('capture_draft_reading','Enter a dictated reading in the currently inspected case or visit draft, only if listed in visible_fields on this tab. Give the value in clear, formal clinical English (translate from the practitioner’s spoken language faithfully, adding nothing) and evidence_quote as the exact original words of the practitioner. This never submits the form. For wounds, value is an array of rows using only these keys: type, region, side, length_cm, width_cm, depth_cm (number), depth_desc (words such as "muscle deep"), nature, weapon, age_desc.',{
+    field_path:{type:'STRING',description:'Copy the path from visible_fields after inspecting the open form for this utterance.'},assessment_context:assessmentContext,value:{description:'Structured value in the form field type.'},evidence_quote:{type:'STRING'},date_quote:{type:'STRING'},
+  },['field_path','value','evidence_quote']),
+  declaration('find_workspace_record','Find a named existing case, patient, report or staff record anywhere in the signed-in workspace. Use for requests to open, edit or search for a named record. Pass the literal name or reference in query. For an instruction to open the current patient’s or case’s full report, use record_type report and omit query. For Devanagari names optionally supply the Latin-script spelling separately. The browser resolves all matches and returns choices when needed.',{record_type:{type:'STRING',enum:['case','patient','report','staff']},query:{type:'STRING'},transliteration:{type:'STRING'},evidence_quote:{type:'STRING'}},['record_type','evidence_quote']),
+  declaration('choose_workspace_record','Resolve the last record lookup using the practitioner’s fresh spoken answer, e.g. the second one, the burn case, a date or record reference. The browser uses the previously offered choices.',{evidence_quote:{type:'STRING'}},['evidence_quote']),
+  declaration('navigate_workspace','Open a workspace page or tab by its spoken destination, including Reports and Visit history. For case selection after CHOOSE_CASE, use Visit history again. Navigation only. Quote the current practitioner utterance.',{destination:{type:'STRING'},evidence_quote:{type:'STRING'}},['destination','evidence_quote']),
   declaration('inspect_workspace_controls','List visible page buttons, fields, choices and row labels. Reinspect after navigation or activation. Pass next_offset for later controls.',{offset:{type:'INTEGER'}},[]),
-  declaration('activate_workspace_control','Activate one listed button, tab, link or toggle by its current ref. A click acknowledges activation only. Inspect again to check the outcome.',{ref:{type:'STRING'},decision_quote:{type:'STRING',description:'When resolving conflicting clinical entries, quote the practitioner’s fresh explicit choice.'}},['ref']),
-  declaration('fill_workspace_control','Enter a stated value in a visible form field or search box. For a choice use its listed option. This edits the form on screen.',{ref:{type:'STRING'},value:{type:'STRING'}},['ref','value']),
+  declaration('activate_workspace_control','Click the requested visible control. Quote the current command naming the destination, action, option or conflict resolution.',{ref:{type:'STRING'},evidence_quote:{type:'STRING'}},['ref','evidence_quote']),
+  declaration('fill_workspace_control','Enter a faithful English value into a visible record field. For entry_mode literal, enter the stated name, place, identifier or search term with its original spelling and script. For a search box use the requested search term. Quote the words supporting the value. For a select use a listed option.',{ref:{type:'STRING'},value:{type:'STRING'},evidence_quote:{type:'STRING'}},['ref','value']),
 ];
 
 export const workspaceContextDeclaration = declaration('get_workspace_context', 'Read the current dashboard view, visible results, selection and filters. Use for any question about this screen, even after navigation.', {}, []);
@@ -125,8 +127,12 @@ export const newCaseFormDeclaration = declaration('open_new_case_form',
   patient_ref:{type:'STRING',description:'patient_ref from get_workspace_context or search_patients.'},
   case_type:{type:'STRING',enum:[...clinicalWorkflows]},
 },['patient_ref','case_type']);
+export const antenatalFormDeclaration = declaration('open_new_case_form',
+  'Open the ASHA registration workflow after the worker identifies the patient as new or existing. For an existing patient, search and confirm the match first. Omit patient_ref only to open patient search.',
+  {case_type:{type:'STRING',enum:['antenatal']},patient_mode:{type:'STRING',enum:['new','existing']},
+    patient_ref:{type:'STRING',description:'An eligible existing patient reference returned in this call.'}},['case_type','patient_mode']);
 export const endCallDeclaration = declaration('end_call',
-  'End the voice call. Use only after the practitioner clearly says they are finished or asks to end the call, and only after you have saved anything pending and said a one-line goodbye.',{},[]);
+  'End the call when explicitly requested. Quote the request.',{evidence_quote:{type:'STRING'}},['evidence_quote']);
 export const clinicalDestinations = ['assistant','forms','patients','case-history','reports'];
 export const clinicalViewDeclaration = declaration('open_workspace_view','Open a page within this practitioner’s workspace.',{
   view:{type:'STRING',enum:clinicalDestinations},

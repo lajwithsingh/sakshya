@@ -171,6 +171,8 @@ export async function callGemini(
   return JSON.parse(text) as unknown;
 }
 
+export class VertexBillingError extends Error {}
+
 export async function callVertexGemini(
   narration: string,
   accessToken: string,
@@ -178,6 +180,7 @@ export async function callVertexGemini(
   location: string,
   model: string,
   fetchImpl: typeof fetch = fetch,
+  task?: {instructions:string;schema:Record<string,unknown>;signal:AbortSignal},
 ): Promise<unknown> {
   const encodedProject = encodeURIComponent(projectId);
   const encodedLocation = encodeURIComponent(location);
@@ -188,33 +191,28 @@ export async function callVertexGemini(
   const url = `https://${host}/v1/projects/${encodedProject}/locations/${encodedLocation}/publishers/google/models/${encodedModel}:generateContent`;
   const response = await fetchImpl(url, {
     method: 'POST',
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    signal: task ? AbortSignal.any([task.signal,AbortSignal.timeout(REQUEST_TIMEOUT_MS)]) : AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: {
       'content-type': 'application/json',
       authorization: `Bearer ${accessToken}`,
     },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+      systemInstruction: { parts: [{ text: task?.instructions ?? SYSTEM_PROMPT }] },
       contents: [{ role: 'user', parts: [{ text: narration }] }],
       generationConfig: {
         temperature: 0,
         responseMimeType: 'application/json',
-        responseSchema: toVertexResponseSchema(LLM_SCHEMA),
+        responseSchema: toVertexResponseSchema(task?.schema ?? LLM_SCHEMA),
       },
     }),
   });
   if (!response.ok) {
-    let detail = '';
-    if (process.env['DEBUG_VERTEX_ERRORS'] === '1') {
-      try {
-        const errorBody: unknown = await response.json();
-        const errorRecord = isRecord(errorBody) ? errorBody['error'] : null;
-        const message = isRecord(errorRecord) ? errorRecord['message'] : null;
-        if (typeof message === 'string') detail = `: ${message.slice(0, 500)}`;
-      } catch {
-        detail = ': unreadable Google error response';
-      }
-    }
+    const body:unknown=await response.json().catch(()=>null);
+    const error=isRecord(body)?body['error']:null;
+    const message=isRecord(error)&&typeof error['message']==='string'?error['message']:'';
+    if(response.status===403 && /eligible paid billing account|billing (?:is )?disabled|enable billing/i.test(message))
+      throw new VertexBillingError('Vertex requires an eligible billing account');
+    const detail=process.env['DEBUG_VERTEX_ERRORS']==='1'&&message?': '+message.slice(0,500):'';
     throw new Error(`Upstream Vertex LLM error (${response.status})${detail}`);
   }
   const body: unknown = await response.json();

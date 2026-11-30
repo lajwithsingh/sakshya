@@ -12,19 +12,20 @@ import {reassessmentPath} from '../../../server/records/formFields.ts';
 import type {LaterReading} from './RecordForms.tsx';
 import {fieldIssues} from '../data/recordValidation.ts';
 import jsonLogic from 'json-logic-js';
+import {visitTabs} from '../data/visitTabs.ts';
 import './caseDetails.css';
 
 type Copy=Record<string,string>;
 type CaseTab='overview'|'information'|'visits'|'review';
-type VisitTab='overview'|'observations'|'injuries'|'treatment'|'evidence'|'doses';
+type VisitTab=typeof visitTabs[number];
 type VisitMode='view'|'new'|'edit';
-interface CaseDetailPayload {readonly record:CaseSummary;readonly patientName:string;readonly fields:readonly FormField[];readonly gaps:readonly {readonly question:string;readonly paths:readonly string[]}[];readonly activity:readonly {readonly at:string;readonly type:string;readonly path?:string;readonly source:string}[]}
+interface CaseDetailPayload {readonly head:string;readonly record:CaseSummary;readonly patientName:string;readonly fields:readonly FormField[];readonly gaps:readonly {readonly question:string;readonly paths:readonly string[]}[];readonly activity:readonly {readonly at:string;readonly type:string;readonly path?:string;readonly source:string}[]}
 interface VisitDetailPayload {readonly visit:CaseVisit;readonly details:Readonly<Record<string,unknown>>;readonly fields:readonly FormField[]}
 interface VisitChange {readonly value:unknown;readonly previous:unknown;readonly key:string}
 
 const dateTime=new Intl.DateTimeFormat('en-IN',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Kolkata'});
 const caseTabs:readonly CaseTab[]=['overview','information','visits','review'];
-const visitTabs:readonly VisitTab[]=['overview','observations','injuries','treatment','evidence','doses'];
+
 
 function initials(name:string):string {const words=name.trim().split(/\s+/).filter(Boolean);return [words[0],words.at(-1)].filter(Boolean).map(word=>Array.from(word!)[0]?.toLocaleUpperCase()).join('');}
 function localDateTimeValue(value:Date|string=new Date()):string {const date=value instanceof Date?value:new Date(value);const local=new Date(date.getTime()-date.getTimezoneOffset()*60000);return local.toISOString().slice(0,16);}
@@ -57,6 +58,7 @@ function fieldsForVisitTab(fields:readonly FormField[],tab:VisitTab):readonly Fo
 export function CaseDetails({id,copy,onEdit}:{readonly id:string;readonly copy:Copy;readonly onEdit:()=>void}){
   const [data,setData]=useState<CaseDetailPayload|null>(null),[schemaFields,setSchemaFields]=useState<readonly FormField[]>([]);
   const [profileImageUrl,setProfileImageUrl]=useState<string|null>(null),[failed,setFailed]=useState(false),[attempt,retry]=useState(0);
+  const [finalising,setFinalising]=useState(false),[finaliseError,setFinaliseError]=useState('');
   const requestedTabs=new URLSearchParams(window.location.hash.split('?')[1]);
   const [activeTab,setActiveTab]=useState<CaseTab>(()=>caseTabs.find(tab=>tab===requestedTabs.get('tab'))??'overview'),[selectedVisitId,setSelectedVisitId]=useState('');
   const [visitData,setVisitData]=useState<VisitDetailPayload|null>(null),[visitFailed,setVisitFailed]=useState(false),[visitAttempt,retryVisit]=useState(0);
@@ -99,6 +101,25 @@ export function CaseDetails({id,copy,onEdit}:{readonly id:string;readonly copy:C
   if(!data)return <p role="status">{copy['reportsLoading']}</p>;
   const {record}=data;const visits=record.visits??[];const arrival=visits[0]?.arrivedAt??record.createdAt;
   const normalizedStatus=record.status==='in_review'?'review':record.status==='finalised'?'ready':record.status;
+  const finalised=record.status==='finalised'||record.status==='closed';
+  const reportHref='#reports?id='+encodeURIComponent(id);
+  async function finalise(event:FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!data?.head || finalised || finalising || data.gaps.length || visitMode!=='view')return;
+    const form=event.currentTarget;
+    setFinalising(true);setFinaliseError('');
+    try{
+      await request('/api/v1/forms/'+encodeURIComponent(id)+'/finalise',{
+        method:'POST',headers:{'content-type':'application/json','idempotency-key':crypto.randomUUID()},
+        body:JSON.stringify({head:data.head,confirmed:true}),
+      });
+      form.dispatchEvent(new CustomEvent('antara-save-result',{detail:true}));
+      if(form.isConnected)window.location.hash=reportHref;
+    }catch(reason){
+      setFinaliseError(reason instanceof Error?reason.message:'UNAVAILABLE');
+      form.dispatchEvent(new CustomEvent('antara-save-result',{detail:false}));
+    }finally{setFinalising(false);}
+  }
   const filled=(fields:readonly FormField[],details:Readonly<Record<string,unknown>>=record.details)=>fields.filter(field=>isFilled(getPath(details,field.path)));
 
   let visitDraft:Readonly<Record<string,unknown>>=visitData?.details??{};
@@ -113,7 +134,7 @@ export function CaseDetails({id,copy,onEdit}:{readonly id:string;readonly copy:C
   const editorFields=[...(arrivalField?[arrivalField]:[]),...applicableVisit];
   const visitIssues=[...fieldIssues(applicableVisit,visitDraft,visitTime),...review.issues(editorFields)];
   if(!visitTime||!Number.isFinite(Date.parse(visitTime)))visitIssues.unshift('Enter a valid arrival date and time.');
-  const firstIncompleteTab=visitTabs.find(tab=>fieldIssues(fieldsForVisitTab(applicableVisit,tab),visitDraft,visitTime).length>0||review.issues(fieldsForVisitTab(applicableVisit,tab)).length>0);
+
   function selectVisit(visitId:string){setSelectedVisitId(visitId);setActiveVisitTab('overview');setVisitMode('view');setVisitChanges({});setVisitSaveError('');}
   function beginNewVisit(){if(visitMode==='new')return;setVisitMode('new');setVisitTime(localDateTimeValue());setVisitPlace('hospital');setNewVisitDetails({});setVisitSaveError('');}
   function beginEditVisit(){if(!visitData)return;setVisitMode('edit');setVisitTime(localDateTimeValue(visitData.visit.arrivedAt));setVisitPlace(visitData.visit.place);setVisitChanges({});setVisitSaveError('');}
@@ -139,7 +160,7 @@ export function CaseDetails({id,copy,onEdit}:{readonly id:string;readonly copy:C
       const fields=Object.fromEntries(applicableVisit.map(field=>[field.path,getPath(newVisitDetails,field.path)]).filter(([,value])=>isFilled(value)));
       const before=new Set(visits.map(visit=>visit.id));
       const updated=await request<CaseSummary>(`/api/v1/forms/${encodeURIComponent(id)}/visits`,{method:'POST',headers:{'content-type':'application/json','idempotency-key':crypto.randomUUID()},body:JSON.stringify({arrivedAt:new Date(visitTime).toISOString(),place:visitPlace,fields,voiceResolutions:review.resolutions(),dictatedFields:review.dictatedValues(),dictatedQuotes:review.quotes()})});
-      setData(current=>current?{...current,record:updated}:current);const added=updated.visits?.find(visit=>!before.has(visit.id));
+      retry(value=>value+1);const added=updated.visits?.find(visit=>!before.has(visit.id));
       if(added){setSelectedVisitId(added.id);setActiveVisitTab('overview');}setVisitMode('view');retryVisit(value=>value+1);
     }catch(reason){setVisitSaveError(reason instanceof Error?reason.message:'UNAVAILABLE');}finally{setSavingVisit(false);}
   }
@@ -183,29 +204,38 @@ export function CaseDetails({id,copy,onEdit}:{readonly id:string;readonly copy:C
 
   const renderVisitRecord=()=>{
     if(visitMode==='new')return renderNewVisit();
+    if(!selectedVisitId&&finalised)return <p className="case-details-empty">{copy['caseNoVisits']}</p>;
     if(!selectedVisitId)return <div className="case-visit-empty"><h2>{copy['caseNoVisitsTitle']??'No visits yet'}</h2><p>{copy['caseNoVisits']??'No visits have been recorded for this case.'}</p><button type="button" className="form-primary" onClick={beginNewVisit}>+ {copy['caseAddVisit']??'Add visit'}</button></div>;
     if(visitFailed)return <p role="alert">{copy['formError_UNAVAILABLE']} <button type="button" onClick={()=>retryVisit(value=>value+1)}>{copy['reportsRetry']}</button></p>;
     if(!visitData)return <p role="status">{copy['reportsLoading']}</p>;
     const currentFields=fieldsForVisitTab(visitMode==='edit'?applicableVisit:visitData.fields,activeVisitTab);
-    return <><header className="case-visit-record-head"><div><span>{copy['caseVisitRecord']??'Visit record'}</span><h2>{dateTime.format(new Date(visitData.visit.arrivedAt))}</h2></div><div><small>{copy['caseVisitPlace_'+visitData.visit.place]??visitData.visit.place}</small>{visitMode==='view'&&<button type="button" onClick={beginEditVisit}>{copy['caseEditVisit']??'Edit visit'}</button>}</div></header>
-      <nav className="case-visit-tabs" role="tablist" aria-label={copy['caseVisitSections']??'Visit sections'}>{visitTabs.map(tab=><button key={tab} type="button" role="tab" disabled={visitMode==='edit'&&!review.issues(fieldsForVisitTab(applicableVisit,tab)).length&&!!firstIncompleteTab&&visitTabs.indexOf(tab)>visitTabs.indexOf(firstIncompleteTab)} aria-selected={activeVisitTab===tab} onClick={()=>setActiveVisitTab(tab)}>{copy['caseVisitTab_'+tab]??tab}</button>)}</nav>
+    return <><header className="case-visit-record-head"><div><span>{copy['caseVisitRecord']??'Visit record'}</span><h2>{dateTime.format(new Date(visitData.visit.arrivedAt))}</h2></div><div><small>{copy['caseVisitPlace_'+visitData.visit.place]??visitData.visit.place}</small>{!finalised&&visitMode==='view'&&<button type="button" onClick={beginEditVisit}>{copy['caseEditVisit']??'Edit visit'}</button>}</div></header>
+      <nav className="case-visit-tabs" role="tablist" aria-label={copy['caseVisitSections']??'Visit sections'}>{visitTabs.map(tab=><button key={tab} type="button" role="tab" aria-selected={activeVisitTab===tab} onClick={()=>setActiveVisitTab(tab)}>{copy['caseVisitTab_'+tab]??tab}</button>)}</nav>
       <div className="case-visit-panel" role="tabpanel">{visitMode==='edit'?<fieldset className="visit-edit-fields patient-registration-wizard" disabled={savingVisit}>{activeVisitTab==='overview'&&<div className="wizard-two-columns">{arrivalField&&<FormFieldInput field={arrivalField} review={review} value={visitTime} copy={copy} change={v=>writeVisitField(arrivalField,v)}/>}<label>{copy['caseVisitPlace']}<select value={visitPlace} onChange={event=>setVisitPlace(event.target.value as VisitPlace)}>{(['hospital','home','village','other'] as const).map(place=><option key={place} value={place}>{copy['caseVisitPlace_'+place]??place}</option>)}</select></label></div>}{currentFields.map(field=><FormFieldInput key={field.path} field={field} review={review} onLater={later} arrival={visitTime} value={getPath(visitDraft,field.path)} change={value=>editVisitField(field,value)} copy={copy}/>)}</fieldset>:<>{activeVisitTab==='overview'&&<dl className="case-visit-meta"><div data-clinical-path="encounter.arrived_at" tabIndex={-1}><dt>{copy['caseVisitArrival']}</dt><dd>{dateTime.format(new Date(visitData.visit.arrivedAt))}</dd></div><div><dt>{copy['caseVisitPlace']}</dt><dd>{copy['caseVisitPlace_'+visitData.visit.place]??visitData.visit.place}</dd></div></dl>}<FieldRows fields={currentFields} details={visitData.details} copy={copy}/></>}</div>
       {visitMode==='edit'&&<ValidationNotice issues={visitIssues}/>}
       {visitMode==='edit'&&<footer className="visit-form-actions"><button type="button" onClick={()=>{setVisitMode('view');setVisitChanges({});setVisitSaveError('');}}>{copy['formDiscard']??'Cancel'}</button><button type="button" className="form-primary" disabled={savingVisit||!!visitIssues.length} onClick={()=>void saveVisit()}>{savingVisit?(copy['saving']??'Saving…'):(copy['caseSaveChanges']??'Save changes')}</button>{visitSaveError&&<p className="wizard-error" role="alert">{copy['formError_'+visitSaveError]??copy['formError_UNAVAILABLE']}</p>}</footer>}</>;
   };
 
-  const renderVisits=()=> <div className="case-visits-layout"><aside className="case-visit-list" aria-label={copy['caseVisits']??'Visits'}><header><div><span>{copy['caseVisitHistory']??'Visit history'}</span><strong>{visits.length}</strong></div><button type="button" onClick={beginNewVisit}><span aria-hidden="true">+</span>{copy['caseAddVisit']??'Add visit'}</button></header><div className="case-visit-items">{visits.map((visit,index)=><button key={visit.id} type="button" className="case-visit-item" aria-pressed={selectedVisitId===visit.id&&visitMode!=='new'} onClick={()=>selectVisit(visit.id)}><span>{copy['caseVisit']??'Visit'} {index+1}</span><strong>{dateTime.format(new Date(visit.arrivedAt))}</strong><small>{copy['caseVisitPlace_'+visit.place]??visit.place}</small></button>)}{!visits.length&&<p>{copy['caseNoVisits']??'No visits have been recorded for this case.'}</p>}</div></aside><section className="case-visit-record">{renderVisitRecord()}</section></div>;
+  const renderVisits=()=> <div className="case-visits-layout"><aside className="case-visit-list" aria-label={copy['caseVisits']??'Visits'}><header><div><span>{copy['caseVisitHistory']??'Visit history'}</span><strong>{visits.length}</strong></div>{!finalised&&<button type="button" onClick={beginNewVisit}><span aria-hidden="true">+</span>{copy['caseAddVisit']??'Add visit'}</button>}</header><div className="case-visit-items">{visits.map((visit,index)=><button key={visit.id} type="button" className="case-visit-item" aria-pressed={selectedVisitId===visit.id&&visitMode!=='new'} onClick={()=>selectVisit(visit.id)}><span>{copy['caseVisit']??'Visit'} {index+1}</span><strong>{dateTime.format(new Date(visit.arrivedAt))}</strong><small>{copy['caseVisitPlace_'+visit.place]??visit.place}</small></button>)}{!visits.length&&<p>{copy['caseNoVisits']??'No visits have been recorded for this case.'}</p>}</div></aside><section className="case-visit-record">{renderVisitRecord()}</section></div>;
 
-  return <article className="case-details"><header className="case-details-page-head"><nav aria-label={copy['breadcrumbLabel']??'Breadcrumb'}><a href="#case-history">{copy['dashboardNavCases']}</a><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg><span aria-current="page">{copy['caseDetails']??'Case details'}</span></nav><h1>{copy['caseDetails']??'Case details'}</h1></header>
+  return <article className="case-details" data-open-record={id} data-report-reference={record.mlcNumber}><header className="case-details-page-head"><nav aria-label={copy['breadcrumbLabel']??'Breadcrumb'}><a href="#case-history">{copy['dashboardNavCases']}</a><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg><span aria-current="page">{copy['caseDetails']??'Case details'}</span></nav><h1>{copy['caseDetails']??'Case details'}</h1></header>
     <nav className="case-details-tabs" role="tablist" aria-label={copy['caseDetailsSections']??'Case details sections'}>{caseTabs.map(tab=><button key={tab} type="button" role="tab" aria-selected={activeTab===tab} aria-controls={`case-tab-${tab}`} id={`case-tab-button-${tab}`} onClick={()=>setActiveTab(tab)}>{tab==='visits'?`${copy['caseTab_visits']??'Visits'} (${visits.length})`:(copy['caseTab_'+tab]??tab)}</button>)}</nav>
-    <header className="case-details-hero"><div className="case-details-patient"><span className="case-details-avatar" aria-hidden="true">{profileImageUrl?<img src={profileImageUrl} alt=""/>:initials(data.patientName)}</span><div><h2><a href={'#patients?id='+record.patientId}>{data.patientName}</a></h2><p><strong>{record.mlcNumber}</strong><i aria-hidden="true"/>{copy['library_'+record.caseType]??record.caseType}<i aria-hidden="true"/>{dateTime.format(new Date(arrival))}</p></div></div><div className="case-details-actions"><span className="pd-status" data-status={normalizedStatus}>{copy['dashboardStatus_'+normalizedStatus]??record.status}</span><button className="case-details-edit" type="button" onClick={onEdit}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.8 3.7 16.3 7.2M4 16l3.2-.7 8.4-8.4a1.25 1.25 0 0 0 0-1.8l-.7-.7a1.25 1.25 0 0 0-1.8 0l-8.4 8.4L4 16Z"/></svg>{copy['editCase']??'Edit case'}</button></div></header>
+    <header className="case-details-hero"><div className="case-details-patient"><span className="case-details-avatar" aria-hidden="true">{profileImageUrl?<img src={profileImageUrl} alt=""/>:initials(data.patientName)}</span><div><h2><a href={'#patients?id='+record.patientId}>{data.patientName}</a></h2><p><strong>{record.mlcNumber}</strong><i aria-hidden="true"/>{copy['library_'+record.caseType]??record.caseType}<i aria-hidden="true"/>{dateTime.format(new Date(arrival))}</p></div></div><div className="case-details-actions"><span className="pd-status" data-status={normalizedStatus}>{copy['dashboardStatus_'+normalizedStatus]??record.status}</span>{finalised?<a href={reportHref}>{copy['readFullReport']}</a>:<><button className="case-details-edit" type="button" data-record-edit onClick={onEdit}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.8 3.7 16.3 7.2M4 16l3.2-.7 8.4-8.4a1.25 1.25 0 0 0 0-1.8l-.7-.7a1.25 1.25 0 0 0-1.8 0l-8.4 8.4L4 16Z"/></svg>{copy['editCase']??'Edit case'}</button>{activeTab!=='review'&&<button type="button" className="form-primary" onClick={()=>setActiveTab('review')}>Review case</button>}</>}</div></header>
     <section className="case-details-panel" role="tabpanel" id={`case-tab-${activeTab}`} aria-labelledby={`case-tab-button-${activeTab}`}>
       {(visitMode==='view'||activeTab!=='visits')&&<CaptureMarker
         summary={{scope:id+'/'+selectedVisitId,patient:data.patientName,visit:targetVisit,mode:'record',items:savedItems,
           question:nextGap?.question??'',nextPath:nextGap?.paths.find(path=>savedFields.some(f=>f.path===path))??''}} reveal={reveal}/>}
       {activeTab==='overview'&&<><SectionHeading eyebrow={copy['caseRecordedInformation']??'Recorded information'} title={copy['caseTab_overview']??'Case overview'}/><dl className="case-overview-grid"><div><dt>{copy['caseMlrNumber']??'MLR number'}</dt><dd>{record.mlcNumber}</dd></div><div><dt>{copy['caseType']??'Case type'}</dt><dd>{copy['library_'+record.caseType]??record.caseType}</dd></div><div><dt>{copy['responsibleOfficer']??'Responsible medical officer'}</dt><dd>{record.officerName??'—'}</dd></div><div><dt>{copy['caseStatus']??'Status'}</dt><dd>{copy['dashboardStatus_'+normalizedStatus]??record.status}</dd></div><div><dt>{copy['caseOpened']??'Case opened'}</dt><dd>{dateTime.format(new Date(record.createdAt))}</dd></div><div><dt>{copy['caseVisitCount']??'Visits'}</dt><dd>{visits.length}</dd></div></dl></>}
       {activeTab==='information'&&<><SectionHeading eyebrow={copy['caseRecordedInformation']??'Recorded information'} title={copy['caseTab_information']??'Case information'} count={`${filled(fieldGroups.information).length}/${fieldGroups.information.length}`}/><FieldRows fields={fieldGroups.information} details={record.details} copy={copy}/></>}
-      {activeTab==='visits'&&<>{visitMode!=='view'&&<VoiceDraft patient={data.patientName} visit={targetVisit} reveal={reveal} kind={record.caseType} scope={id+'/'+visitMode+'/'+selectedVisitId} fields={editorFields} details={visitMode==='new'?newVisitDetails:visitDraft} review={review} arrival={visitTime} change={writeVisitField}/>} {renderVisits()}</>}
+      {activeTab==='visits'&&<>{visitMode!=='view'&&<VoiceDraft patient={data.patientName} visit={targetVisit} reveal={reveal} kind={record.caseType} scope={id+'/'+visitMode+'/'+selectedVisitId} section={activeVisitTab} sectionFields={visitMode==='new'?editorFields:[...(activeVisitTab==='overview'&&arrivalField?[arrivalField]:[]),...fieldsForVisitTab(applicableVisit,activeVisitTab)]} fields={editorFields} details={visitMode==='new'?newVisitDetails:visitDraft} review={review} arrival={visitTime} change={writeVisitField}/>} {renderVisits()}</>}
       {activeTab==='review'&&<><SectionHeading eyebrow={copy['caseReviewSummary']??'Case summary'} title={copy['caseTab_review']??'Review'}/><section className="case-review-summary"><div><strong>{filled(fieldGroups.caseFields).length}</strong><span>{copy['caseRecordedFields']??'case fields recorded'}</span></div><div><strong>{visits.length}</strong><span>{copy['caseVisitsRecorded']??'visits recorded'}</span></div><div><strong>{data.gaps.length}</strong><span>{copy['caseOutstandingItems']??'outstanding items'}</span></div></section>{fieldGroups.caseFields.length>0&&<section className="case-review-section"><header><h2>{copy['caseLevelInformation']??'Case-level information'}</h2><span>{filled(fieldGroups.caseFields).length}</span></header><FieldRows fields={filled(fieldGroups.caseFields)} details={record.details} copy={copy}/></section>}</>}
+      {activeTab==='review'&&!finalised&&<form id="case-finalisation-form" onSubmit={finalise}>
+        <ValidationNotice issues={data.gaps.map(gap=>gap.question)}/>
+        {visitMode!=='view'&&<p role="status">Save or cancel your visit changes before finalising the case.</p>}
+        {finaliseError&&<p role="alert">{finaliseError==='CONFLICT'?'The case changed. Reload it and review the latest version.':copy['formError_'+finaliseError]??copy['formError_UNAVAILABLE']} <button type="button" onClick={()=>{setFinaliseError('');retry(value=>value+1);}}>Reload case</button></p>}
+        <footer className="visit-form-actions"><button type="submit" className="form-primary" data-voice-action="finalise" disabled={finalising||!data.head||!!data.gaps.length||visitMode!=='view'}>
+          {finalising?'Finalising…':'Finalise and open report'}
+        </button></footer>
+      </form>}
     </section></article>;
 }

@@ -1,3 +1,4 @@
+import {directoryRef} from '../data/voiceDirectory.ts';
 import { workspace, workspaceFetch as fetch } from '../data/workspace.ts';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { patientLookupState, type PatientLookupState } from '../data/hospitalDashboard.ts';
@@ -90,7 +91,12 @@ export function PatientRegistry({ copy, onSelect, revision, onCount, recent=[], 
 
   const directRegistration = registrationOnly && allowCreate;
 
-  return <section className="registry-panel" data-testid={registrationOnly?'patient-registration':'patient-registry'}>
+  return <section className="registry-panel" ref={directoryRef({
+    kind:'patient',query,state:error?'error':loading||query.trim()!==settledQuery?'loading':'ready',more:!!nextCursor,
+    search:value=>{setCursor('');setQuery(value);},
+    rows:()=>matches.map(person=>({id:person.id,name:person.displayName,reference:person.patientNumber,
+      details:[person.sex??''].filter(Boolean),open:()=>onSelect(person.id)})),
+  })} data-testid={registrationOnly?'patient-registration':'patient-registry'}>
     {!registrationOnly && <header className="management-heading directory-heading"><div><h1>{copy['patientRegistryTitle']}</h1><p>{copy['patientRegistryHint']}</p></div>
       <button type="button" className="primary-action" onClick={()=>{setQuery('');setCursor('');setRegistering(true);search.current?.focus();}}><span aria-hidden="true">＋</span>{copy['patientCreateTitle']}</button></header>}
     {registering && !query && <p role="status">{copy['beginRegistration']}</p>}
@@ -101,7 +107,7 @@ export function PatientRegistry({ copy, onSelect, revision, onCount, recent=[], 
     {(state === 'directory' || state === 'one-match' || state === 'ambiguous' || state === 'success') && <ul className="registry-results patient-grid">
       {matches.map(patient => {const latest=recent.find(r=>r.patientId===patient.id);
         const ambiguous=matches.some(other=>other.id!==patient.id&&other.displayName===patient.displayName);
-        return <li key={patient.id}><button type="button" onClick={() => onSelect(patient.id)}>
+        return <li key={patient.id}><button type="button" data-patient-number={patient.patientNumber} data-patient-name={patient.displayName} onClick={() => onSelect(patient.id)}>
         <span className="patient-card-heading"><Avatar name={patient.displayName} profileImageUrl={patient.profileImageUrl}/><span><strong>{patient.displayName}</strong>
           <small>{ambiguous?patient.patientNumber:latest?.caseType??copy['registeredPatient']}</small></span></span>
         {latest&&<span className="patient-last-visit">{latest.updatedAt}</span>}
@@ -115,7 +121,7 @@ export function PatientRegistry({ copy, onSelect, revision, onCount, recent=[], 
     {(directRegistration || state === 'empty') && allowCreate && <form className="management-form" onSubmit={event => void createPatient(event)}>
       <h3>{copy['patientCreateTitle']}</h3>
       <label>{copy['formPatient']}<input ref={directRegistration?search:undefined} required readOnly={!directRegistration} minLength={3} maxLength={80}
-        value={directRegistration?query:name} placeholder={directRegistration?copy['patientLookupPlaceholder']:undefined}
+        data-voice-entry="literal" value={directRegistration?query:name} placeholder={directRegistration?copy['patientLookupPlaceholder']:undefined}
         onChange={directRegistration?event=>{setCursor('');setName(event.target.value);setQuery(event.target.value);}:undefined} /></label>
       <label>{copy['patientSex']}<select required value={sex} onChange={event => setSex(event.target.value)}>
         <option value="">{copy['formSelect']}</option>
@@ -199,9 +205,9 @@ export function AdminScreen({ copy, onOfficers }: { readonly copy: Copy; onOffic
       {!loading && officers.length === 0 && <p role="status">{copy['officerDirectoryEmpty']}</p>}
       {canManage && <details className="officer-create"><summary>{copy['officerCreateTitle']}</summary>
         <form className="management-form" onSubmit={event => void createOfficer(event)}><fieldset disabled={busy || !canManage}><legend className="sr-only">{copy['officerCreateTitle']}</legend>
-          <label>{copy['officerName']}<input required minLength={2} maxLength={200} value={officerDraft.displayName} onChange={event => setOfficerDraft({ ...officerDraft, displayName: event.target.value })} /></label>
-          <label>{copy['officerRegistration']}<input required minLength={2} maxLength={80} value={officerDraft.registrationNumber} onChange={event => setOfficerDraft({ ...officerDraft, registrationNumber: event.target.value })} /></label>
-          <label>{copy['officerDesignation']}<input required minLength={2} maxLength={120} value={officerDraft.designation} onChange={event => setOfficerDraft({ ...officerDraft, designation: event.target.value })} /></label>
+          <label>{copy['officerName']}<input required minLength={2} maxLength={200} data-voice-entry="literal" value={officerDraft.displayName} onChange={event => setOfficerDraft({ ...officerDraft, displayName: event.target.value })} /></label>
+          <label>{copy['officerRegistration']}<input required minLength={2} maxLength={80} data-voice-entry="literal" value={officerDraft.registrationNumber} onChange={event => setOfficerDraft({ ...officerDraft, registrationNumber: event.target.value })} /></label>
+          <label>{copy['officerDesignation']}<input required minLength={2} maxLength={120} data-voice-entry="literal" value={officerDraft.designation} onChange={event => setOfficerDraft({ ...officerDraft, designation: event.target.value })} /></label>
           <label>{copy['officerEmail']}<input required type="email" maxLength={255} value={officerDraft.email} onChange={event => setOfficerDraft({ ...officerDraft, email: event.target.value })} /></label>
         </fieldset><button className="form-primary" disabled={busy || !canManage}>{copy['officerCreateAction']}</button></form>
       </details>}

@@ -1,5 +1,6 @@
 /** Form sections in recording order; consent precedes every examination section (F38, ADR-040). */
 export const formSections = ['registration','visit','history','consent','findings','evidence','doses','followup','review'] as const;
+const registrationSections = ['identity','background','patient-review','patient-selection','case-information','overview','observations','injuries','treatment','evidence','doses','case-review'] as const;
 export const destinations = ['assistant', 'forms', 'chats', 'patients', 'medical-officers', 'case-history', 'reports', 'rules'] as const;
 export type Destination = typeof destinations[number] | 'case-detail' | 'staff';
 export const ruleSets = ['injury_report', 'assault', 'burns', 'dog_bite', 'poisoning', 'road_traffic', 'sexual_violence', 'snakebite'] as const;
@@ -9,6 +10,11 @@ export interface WorkspaceContext {
   formId?: string;
   patientId?: string;
   formSection?: string;
+  registrationPanel?: 'new-case'|'new-patient';
+  registrationSection?: string;
+  visibleFieldPaths?: string[];
+  draftScope?: string;
+  draftKind?: string;
   visibleCount?: number;
   filtered?: boolean;
   status?: string;
@@ -27,6 +33,12 @@ export function readWorkspaceContext(raw: unknown): WorkspaceContext | null {
   const input = raw as Record<string, unknown>;
   if (input['view'] !== 'case-detail' && input['view'] !== 'staff' && !destinations.some(view => view === input['view'])) return null;
   const ctx: WorkspaceContext = { view: input['view'] as Destination };
+  if(input['registrationPanel']==='new-case'||input['registrationPanel']==='new-patient')ctx.registrationPanel=input['registrationPanel'];
+  if(registrationSections.some(section=>section===input['registrationSection']))ctx.registrationSection=String(input['registrationSection']);
+  if(ctx.registrationSection && Array.isArray(input['visibleFieldPaths']))ctx.visibleFieldPaths=input['visibleFieldPaths'].slice(0,100).filter((path):path is string=>typeof path==='string' && path.length<=100 && /^[a-z_]+(?:\.[a-z_]+)*$/.test(path));
+  if(ctx.registrationSection && typeof input['draftScope']==='string' && input['draftScope'].length<=320 && typeof input['draftKind']==='string' && ['assault','road_traffic','poisoning','burns','sexual_violence','antenatal'].includes(input['draftKind'])){
+    ctx.draftScope=input['draftScope'];ctx.draftKind=input['draftKind'];
+  }
   const count = input['visibleCount'];
   if (typeof count === 'number' && Number.isSafeInteger(count) && count >= 0 && count <= 100000) ctx.visibleCount = count;
   if (typeof input['filtered'] === 'boolean') ctx.filtered = input['filtered'];

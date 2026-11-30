@@ -130,19 +130,21 @@ export function NewCaseFlow({copy,patientId,initialKind,onCreated,onClose,onAddP
   const [patient,setPatient]=useState<Patient|null>(null);
   const [kind,setKind]=useState(initialKind && kinds.includes(initialKind) && (workspace.role==='asha')===(initialKind==='antenatal') ? initialKind : workspace.role==='asha'?'antenatal':'assault');
   const [step,setStep]=useState(0),[fields,setFields]=useState<FormField[]>([]),[draft,setDraft]=useState<Record<string,unknown>>({});
-  const [visitTime,setVisitTime]=useState(localDateTimeInput),[visitPlace,setVisitPlace]=useState<VisitPlace>(workspace.role==='asha'?'village':'hospital');
+  const [visitTime,setVisitTime]=useState(()=>workspace.role==='asha'?'':localDateTimeInput()),[visitPlace,setVisitPlace]=useState<VisitPlace>(workspace.role==='asha'?'village':'hospital');
   const [visitSection,setVisitSection]=useState<VisitFormTab>('overview');
   const [confirmed,setConfirmed]=useState(false),[loadingFields,setLoadingFields]=useState(false);
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const key=useRef(crypto.randomUUID() as string);
   const review=useFieldReview(key.current+'/'+kind+'/'+(patient?.id??''));
   function later(row:LaterReading){setDraft(current=>setFieldValue(current,reassessmentPath,[...(getPath(current,reassessmentPath) as LaterReading[]??[]),row]));}
+  const selectionRequest=useRef(0);
   async function choose(id:string){
     setBusy(true);setError('');
-    try{const record=await api<{patient:Patient}>('patients/'+encodeURIComponent(id));if(workspace.role==='asha'&&record.patient.sex==='male'){setError(copy['ashaPatientIneligible']??'This patient is not eligible for an ASHA visit.');return;}setPatient(record.patient);setStep(page?0:1);}
-    catch(e){setError(message(copy,e)??'');}finally{setBusy(false);}
+    const request=++selectionRequest.current;
+    try{const record=await api<{patient:Patient}>('patients/'+encodeURIComponent(id));if(request!==selectionRequest.current)return;if(workspace.role==='asha'&&record.patient.sex==='male'){setError(copy['ashaPatientIneligible']??'This patient is not eligible for an ASHA visit.');return;}setPatient(record.patient);setStep(page&&workspace.role!=='asha'?0:1);}
+    catch(e){if(request===selectionRequest.current)setError(message(copy,e)??'');}finally{if(request===selectionRequest.current)setBusy(false);}
   }
-  useEffect(()=>{if(patientId)void choose(patientId);},[patientId]);
+  useEffect(()=>{if(patientId)void choose(patientId);return ()=>{selectionRequest.current++;};},[patientId]);
   useEffect(()=>{const controller=new AbortController();setLoadingFields(true);setFields([]);setError('');setDraft({});setConfirmed(false);setVisitSection('overview');
     void api<{kind:string;fields:FormField[]}>('forms/schemas/'+kind,undefined,undefined,controller.signal).then(result=>{if(!controller.signal.aborted)setFields(result.fields);})
       .catch(reason=>{if(!controller.signal.aborted)setError(message(copy,reason)??'');}).finally(()=>{if(!controller.signal.aborted)setLoadingFields(false);});
@@ -153,11 +155,8 @@ export function NewCaseFlow({copy,patientId,initialKind,onCreated,onClose,onAddP
     if(address)setDraft(current=>setFieldValue(current,'patient.residential_address',address));
   },[patient,kind]);
   const activeFields=activeFormFields(fields,draft).filter(field=>field.editable);
-  const applicable=activeFields.filter(field=>field.entity==='case'||(field.entity==='patient'&&field.required));
+  const details=activeFields.filter(field=>field.entity==='case'||(field.entity==='patient'&&field.required));
   const visitApplicable=activeFields.filter(field=>field.entity==='visit'&&field.path!=='encounter.arrived_at');
-  const legal=applicable.filter(field=>field.path.startsWith('case.police_intimation.')||field.group==='consent'||field.group==='evidence');
-  const legalPaths=new Set(legal.map(field=>field.path));
-  const details=applicable.filter(field=>field.required||field.path==='sexual_violence.report_purpose'||!legalPaths.has(field.path));
   const values=Object.fromEntries(details.map(field=>[field.path,getPath(draft,field.path)]).filter(([,value])=>isFilled(value)));
   const visitValues=Object.fromEntries(visitApplicable.map(field=>[field.path,getPath(draft,field.path)]).filter(([,value])=>isFilled(value)));
   const fieldsForVisitSection=(tab:VisitFormTab):readonly FormField[]=>visitApplicable.filter(field=>{
@@ -172,7 +171,7 @@ export function NewCaseFlow({copy,patientId,initialKind,onCreated,onClose,onAddP
   // Antara asks in the order the practitioner sees the tabs: Case information, then each visit tab.
   const tabOrderedVisitFields=[...new Set([...visitFormTabs.flatMap(tab=>fieldsForVisitSection(tab)),...visitApplicable])];
   function updateFirstVisit(field:FormField,value:unknown){
-    if(field.path==='encounter.arrived_at')setVisitTime(typeof value==='string'?(value.endsWith('Z')?localTime(value):value):'');
+    if(field.path==='encounter.arrived_at')setVisitTime(typeof value==='string'?(/Z$|[+-]\d\d:\d\d$/i.test(value)?localTime(value):value):'');
     setDraft(current=>setFieldValue(current,field.path,value));
   }
   const visitTimeValid=visitTime.length>0&&Number.isFinite(Date.parse(visitTime));
@@ -185,15 +184,21 @@ export function NewCaseFlow({copy,patientId,initialKind,onCreated,onClose,onAddP
   ];
   const firstVisitGap=sections.find(tab=>visitIssues(tab).length>0);
   const caseReady=!!patient && !busy && !loadingFields && fields.length>0;
-  const canOpen=(target:number)=>(target===1&&review.issues(details).length>0)||(target===2&&review.issues(visitApplicable).length>0)||target<=step || (caseReady && (target<2||!caseIssues.length) && (target<3||!firstVisitGap));
-  const canOpenVisit=(tab:VisitFormTab)=>review.issues(fieldsForVisitSection(tab)).length>0||!firstVisitGap || sections.indexOf(tab)<=sections.indexOf(firstVisitGap);
-  const currentIssues=step===1?caseIssues:step===2?visitIssues(visitSection):[];
+  const canOpen=(target:number)=>target===0 || caseReady;
+  const antenatal=kind==='antenatal';
+  const stage=step===0?'patient-selection':step===1?'case-information':step===2?visitSection:'case-review';
+  useEffect(()=>{document.dispatchEvent(new Event('antara-form-section'));},[stage,fields]);
+  const sectionFields=step===1?details:step===2?[...(visitSection==='overview'&&arrivalField?[arrivalField]:[]),...fieldsForVisitSection(visitSection)]:[];
+  const currentIssues=step===1?caseIssues:step===2?visitIssues(visitSection):step===3?[...caseIssues,...sections.flatMap(visitIssues)]:[];
   const nextEnabled=caseReady && !review.blocked && !currentIssues.length && (step!==3||(!firstVisitGap&&!caseIssues.length&&confirmed));
-  async function create(){
-    if(!patient||!caseReady||review.blocked||caseIssues.length||firstVisitGap||!confirmed)return;
-    setBusy(true);setError('');
-    try{const r=await api<CaseSummary>('forms',{kind,patientId:patient.id,fields:values,arrivedAt:new Date(visitTime).toISOString(),visitPlace,visitFields:visitValues,voiceResolutions:review.resolutions(),dictatedFields:review.dictatedValues(),dictatedQuotes:review.quotes(),confirmed:true,validateComplete:true},key.current);onCreated(r.id);}
-    catch(e){setError(message(copy,e)??'');}finally{setBusy(false);}
+  const saving=useRef(false);
+  async function create(form:HTMLFormElement){
+    if(saving.current||!patient||!caseReady||review.blocked||caseIssues.length||firstVisitGap||!confirmed)return;
+    saving.current=true;setBusy(true);setError('');
+    try{const r=await api<CaseSummary>('forms',{kind,patientId:patient.id,fields:values,arrivedAt:new Date(antenatal?visitTime+'+05:30':visitTime).toISOString(),visitPlace,visitFields:visitValues,voiceResolutions:review.resolutions(),dictatedFields:review.dictatedValues(),dictatedQuotes:review.quotes(),confirmed:true,validateComplete:true},key.current);
+      form.dispatchEvent(new CustomEvent('antara-save-result',{detail:true}));onCreated(r.id);}
+    catch(e){setError(message(copy,e)??'');form.dispatchEvent(new CustomEvent('antara-save-result',{detail:false}));}
+    finally{saving.current=false;setBusy(false);}
   }
   function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
@@ -201,30 +206,28 @@ export function NewCaseFlow({copy,patientId,initialKind,onCreated,onClose,onAddP
     if(page&&step===2){
       const next=sections[sections.indexOf(visitSection)+1];
       if(next){setVisitSection(next);return;}
-      if(firstVisitGap){setVisitSection(firstVisitGap);return;}
-      if(caseIssues.length){setStep(1);return;}
     }
     if(step<(page?3:2)){setStep(step+1);return;}
-    if(confirmed&&visitTimeValid)void create();
+    if(confirmed&&visitTimeValid)void create(event.currentTarget);
   }
   function previous(){if(step===1){setPatient(null);setStep(0);}else setStep(current=>Math.max(1,current-1));}
   const steps=[{label:copy['caseStepPatient']??'Patient'},{label:copy['caseStepInformation']??'Case information'},{label:copy['patientStepReview']??'Review'}];
   if(page){
     const formTabs=[copy['caseTab_overview']??'Overview',copy['caseTab_information']??'Case information',`${copy['caseTab_visits']??'Visits'} (1)`,copy['caseTab_review']??'Review'];
     const tabSteps=[0,1,2,3];
-    return <form id="new-case-form" className="case-details case-details-form" onSubmit={submit}>
+    return <form id="new-case-form" data-voice-section={stage} data-selected-patient={patient?.id} data-antenatal-stage={antenatal?stage:undefined} data-review-key={antenatal&&step===3?key.current:undefined} className="case-details case-details-form" onSubmit={submit}>
       {patient&&!loadingFields&&<VoiceDraft patient={patient.displayName} visit="Visit 1 · New case" reveal={path=>{
         const tab=path==='encounter.arrived_at'?'overview':sections.find(section=>fieldsForVisitSection(section).some(f=>f.path===path));
         if(tab){setStep(2);setVisitSection(tab);}else setStep(1);
-      }} onComplete={()=>setStep(3)} kind={kind} scope={patient.id+kind} fields={[...details,...(arrivalField?[arrivalField]:[]),...tabOrderedVisitFields]} details={draft} change={updateFirstVisit} review={review} arrival={visitTime}/> }
+      }} sectionFields={sectionFields} kind={kind} scope={patient.id+kind} section={stage} fields={[...details,...(arrivalField?[arrivalField]:[]),...tabOrderedVisitFields]} details={draft} change={updateFirstVisit} review={review} arrival={visitTime}/> }
       <header className="case-details-page-head"><nav aria-label={copy['breadcrumbLabel']??'Breadcrumb'}><a href="#case-history">{copy['dashboardNavCases']}</a><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg><span aria-current="page">{copy['newCaseTitle']??'New case'}</span></nav><h1>{copy['caseDetails']??'Case details'}</h1></header>
       <nav className="case-details-tabs" role="tablist" aria-label={copy['caseDetailsSections']??'Case details sections'}>{formTabs.map((label,index)=><button key={label} type="button" role="tab" disabled={!canOpen(tabSteps[index]!)} aria-selected={step===tabSteps[index]} onClick={()=>setStep(tabSteps[index]!)}>{label}</button>)}</nav>
       <header className="case-details-hero"><div className="case-details-patient"><span className="case-details-avatar" aria-hidden="true">{patient?.profileImageUrl?<img src={patient.profileImageUrl} alt=""/>:personInitials(patient?.displayName||'New case')}</span><div><h2>{patient?.displayName??(copy['caseSelectPatient']??'Select patient')}</h2><p><strong>{patient?.patientNumber??(copy['caseNotCreated']??'Case not created')}</strong><i aria-hidden="true"/>{copy['library_'+kind]??kind}</p></div></div><div className="case-details-mode"><span>{copy['creating']??'Creating'}</span><strong>{copy['newCaseTitle']??'New case'}</strong></div></header>
       <section className="case-details-panel" role="tabpanel">
-        {step===0&&<>{!patient?<div className="case-patient-selection"><header><div><span>{copy['caseStepPatient']??'Patient'}</span><h2>{copy['caseSelectPatient']??'Select patient'}</h2></div><button type="button" className="form-primary" onClick={onAddPatient}>+ {copy['patientCreateTitle']??'Add patient'}</button></header><PatientRegistry copy={copy} registrationOnly allowCreate={false} revision={0} onCount={noCount} onSelect={id=>void choose(id)} patientFilter={candidate=>workspace.role!=='asha'||candidate.sex!=='male'}/></div>:<><SectionHeadingForForm eyebrow={copy['caseRecordedInformation']??'Case information'} title={copy['caseTab_overview']??'Case overview'}/><dl className="case-overview-grid"><div><dt>{copy['formPatient']}</dt><dd>{patient.displayName}</dd></div><div><dt>{copy['patientNumber']??'Patient number'}</dt><dd>{patient.patientNumber}</dd></div><div className="case-form-control"><dt>{copy['formKind']}</dt><dd><select value={kind} onChange={event=>setKind(event.target.value)}>{kinds.filter(value=>!workspace.role||(value==='antenatal')===(workspace.role==='asha')).map(value=><option value={value} key={value}>{copy['library_'+value]}</option>)}</select></dd></div><div><dt>{copy['responsibleOfficer']}</dt><dd>{copy['caseOfficerAssignedAutomatically']??'Assigned automatically when the case is saved'}</dd></div></dl></>}</>}
+        {step===0&&<>{!patient?<div className="case-patient-selection"><header><div><span>{copy['caseStepPatient']??'Patient'}</span><h2>{copy['caseSelectPatient']??'Select patient'}</h2></div><button type="button" className="form-primary" onClick={onAddPatient}>+ {copy['patientCreateTitle']??'Add patient'}</button></header><PatientRegistry copy={copy} registrationOnly allowCreate={false} revision={0} onCount={noCount} onSelect={id=>{if(antenatal)window.location.hash='case-history?'+new URLSearchParams({panel:'new-case',kind,patient:id}).toString();else void choose(id);}} patientFilter={candidate=>workspace.role!=='asha'||candidate.sex!=='male'}/></div>:<><SectionHeadingForForm eyebrow={copy['caseRecordedInformation']??'Case information'} title={copy['caseTab_overview']??'Case overview'}/><dl className="case-overview-grid"><div><dt>{copy['formPatient']}</dt><dd>{patient.displayName}</dd></div><div><dt>{copy['patientNumber']??'Patient number'}</dt><dd>{patient.patientNumber}</dd></div><div className="case-form-control"><dt>{copy['formKind']}</dt><dd><select value={kind} onChange={event=>setKind(event.target.value)}>{kinds.filter(value=>!workspace.role||(value==='antenatal')===(workspace.role==='asha')).map(value=><option value={value} key={value}>{copy['library_'+value]}</option>)}</select></dd></div><div><dt>{copy['responsibleOfficer']}</dt><dd>{copy['caseOfficerAssignedAutomatically']??'Assigned automatically when the case is saved'}</dd></div></dl></>}</>}
         {step===1&&<><SectionHeadingForForm eyebrow={copy['caseRecordedInformation']??'Recorded information'} title={copy['caseTab_information']??'Case information'}/><fieldset className="case-details-form-fields" disabled={busy||loadingFields}>{details.length?details.map(field=><FormFieldInput key={field.path} field={field} review={review} arrival={visitTime} onLater={later} value={getPath(draft,field.path)} change={value=>setDraft(current=>setFieldValue(current,field.path,value))} copy={copy}/>):<p className="case-details-empty">{copy['caseNoAdditionalFields']??'No additional case information is required for this case type.'}</p>}</fieldset></>}
         {step===2&&<><SectionHeadingForForm eyebrow={copy['caseFirstVisit']??'Visit 1'} title={copy['caseVisitStepDetails']??'First visit'}/><nav className="case-visit-tabs" role="tablist" aria-label={copy['caseVisitSections']??'Visit 1 sections'}>
-          {sections.map(tab=><button key={tab} type="button" role="tab" disabled={!canOpenVisit(tab)} aria-selected={visitSection===tab} onClick={()=>setVisitSection(tab)}>{copy['caseVisitTab_'+tab]??tab}</button>)}
+          {sections.map(tab=><button key={tab} type="button" role="tab" disabled={!caseReady} aria-selected={visitSection===tab} onClick={()=>setVisitSection(tab)}>{copy['caseVisitTab_'+tab]??tab}</button>)}
         </nav><div className="case-first-visit-tab-panel case-visit-panel" role="tabpanel">
           {visitSection==='overview'&&<div className="case-first-visit-basics">{arrivalField&&<FormFieldInput field={arrivalField} value={visitTime} review={review} change={v=>updateFirstVisit(arrivalField,v)} copy={copy}/>}<label>{copy['caseVisitPlace']??'Visit place'}<select value={visitPlace} onChange={event=>setVisitPlace(event.target.value as VisitPlace)}>{(['hospital','home','village','other'] as const).map(place=><option key={place} value={place}>{copy['caseVisitPlace_'+place]??place}</option>)}</select></label></div>}
           <fieldset className="case-details-form-fields" disabled={busy||loadingFields}>{fieldsForVisitSection(visitSection).map(field=><FormFieldInput key={field.path} field={field} review={review} arrival={visitTime} onLater={later} value={getPath(draft,field.path)} change={value=>setDraft(current=>setFieldValue(current,field.path,value))} copy={copy}/>)}</fieldset>
@@ -233,7 +236,7 @@ export function NewCaseFlow({copy,patientId,initialKind,onCreated,onClose,onAddP
         {currentIssues.length>0&&<ValidationNotice issues={currentIssues}/>}
         {error&&<p className="wizard-error" role="alert">{error}</p>}
       </section>
-      <footer className="detail-form-actions"><button type="button" className="detail-form-cancel" onClick={onClose}>{copy['cancelStaff']??'Cancel'}</button>{step>0&&<button type="button" disabled={busy} onClick={()=>{const previousVisit=sections[sections.indexOf(visitSection)-1];if(step===2&&previousVisit)setVisitSection(previousVisit);else setStep(current=>current-1);}}>{copy['staffBack']??'Back'}</button>}<button type="submit" className="form-primary" disabled={!nextEnabled}>{step===3?(copy['formCreateDraft']??'Create case'):(copy['staffNextStep']??'Next')}</button></footer>
+      <footer className="detail-form-actions"><button type="button" className="detail-form-cancel" onClick={onClose}>{copy['cancelStaff']??'Cancel'}</button>{step>0&&<button type="button" disabled={busy} onClick={()=>{const previousVisit=sections[sections.indexOf(visitSection)-1];if(step===2&&previousVisit)setVisitSection(previousVisit);else setStep(current=>current-1);}}>{copy['staffBack']??'Back'}</button>}<button type="submit" data-voice-action={step===3?'save':'advance'} className="form-primary" disabled={!nextEnabled}>{step===3?(antenatal?'Save case':(copy['formCreateDraft']??'Create case')):(copy['staffNextStep']??'Next')}</button></footer>
     </form>;
   }
   return <SideDrawer title={copy[workspace.role==='asha'?'newVisit':'newCaseTitle']??''} subtitle={copy['newCaseHint']} closeLabel={copy['drawerClose']??''} backLabel={copy['staffBack']??'Back'} onClose={onClose}
@@ -250,7 +253,7 @@ export function NewCaseFlow({copy,patientId,initialKind,onCreated,onClose,onAddP
       </section>}
       {(page||step===2)&&<section className="patient-wizard-step"><header><h3>{copy['caseReviewTitle']??'Confirm case'}</h3><p>{copy['caseReviewHint']??'Confirm the case-level information. Add clinical findings later from a visit.'}</p></header>
         {!page&&<><section className="drawer-patient-card"><PatientMark name={patient.displayName} profileImageUrl={patient.profileImageUrl}/><div><small>{copy['casePatientSaved']}</small><strong>{patient.displayName}</strong><span>{copy['library_'+kind]}</span></div></section>
-        <dl className="drawer-review">{applicable.filter(field=>isFilled(getPath(draft,field.path))).map(field=><div key={field.path}><dt>{copy['field_'+field.path]??field.label}</dt><dd>{display(getPath(draft,field.path),field,copy)}</dd></div>)}{!Object.keys(values).length&&<div><dt>{copy['caseStepDetails']}</dt><dd>{copy['caseNoRecordedInformation']??'No additional information recorded yet.'}</dd></div>}</dl></>}
+        <dl className="drawer-review">{details.filter(field=>isFilled(getPath(draft,field.path))).map(field=><div key={field.path}><dt>{copy['field_'+field.path]??field.label}</dt><dd>{display(getPath(draft,field.path),field,copy)}</dd></div>)}{!Object.keys(values).length&&<div><dt>{copy['caseStepDetails']}</dt><dd>{copy['caseNoRecordedInformation']??'No additional information recorded yet.'}</dd></div>}</dl></>}
         <label className="wizard-confirm" data-selected={confirmed}><input type="checkbox" checked={confirmed} onChange={event=>setConfirmed(event.target.checked)}/><span><strong>{copy['caseConfirmTitle']??'Case details confirmed'}</strong><small>{copy['caseConfirmHint']??'I reviewed the case information and will record visit details from the Visits tab.'}</small></span></label>
       </section>}
     </form>}
@@ -271,9 +274,7 @@ export function CaseDrawer(props:{id:string;isNew:boolean;section:string;choose:
       .catch(reason=>{if(!controller.signal.aborted)setError(message(copy,reason)??'');});return()=>controller.abort();},[id,revision,attempt,copy]);
   if(!data)return <SideDrawer title={copy['editCase']??'Edit case'} closeLabel={copy['drawerClose']??'Close'} backLabel={copy['staffBack']??'Back'} onClose={onClose} companion={page?undefined:companion} variant={page?'page':'drawer'}><p role={error?'alert':'status'}>{error||copy['reportsLoading']}</p>{error&&<button type="button" onClick={()=>setAttempt(value=>value+1)}>{copy['reportsRetry']}</button>}</SideDrawer>;
   const schema=Array.from(new Map([...data.fields,...data.conditionalFields].map(field=>[field.path,field])).values());
-  const applicable=activeFormFields(schema,draft).filter(field=>field.editable&&(field.entity==='case'||(field.entity==='patient'&&field.required)));
-  const legal=applicable.filter(field=>field.path.startsWith('case.police_intimation.')||field.group==='consent'||field.group==='evidence');
-  const legalPaths=new Set(legal.map(field=>field.path));const details=applicable.filter(field=>field.required||field.path==='sexual_violence.report_purpose'||!legalPaths.has(field.path));
+  const details=activeFormFields(schema,draft).filter(field=>field.editable&&(field.entity==='case'||(field.entity==='patient'&&field.required)));
   const caseIssues=[...fieldIssues(details,draft),...review.issues(details)];
   const locked=['finalised','closed'].includes(data.record.status);
   function update(field:FormField,value:unknown){const previous=getPath(data!.record.details,field.path)??null;setDraft(current=>setFieldValue(current,field.path,value));setChanges(current=>({...current,[field.path]:{value,previous:current[field.path]?.previous??previous,key:current[field.path]?.key??crypto.randomUUID()}}));setConfirmed(false);}
@@ -282,8 +283,8 @@ export function CaseDrawer(props:{id:string;isNew:boolean;section:string;choose:
     const formTabs=[copy['caseTab_overview']??'Overview',copy['caseTab_information']??'Case information',`${copy['caseTab_visits']??'Visits'} (${data.record.visits?.length??0})`,copy['caseTab_review']??'Review'];
     const tabSteps=[0,1,-1,2];
     const normalizedStatus=data.record.status==='in_review'?'review':data.record.status==='finalised'?'ready':data.record.status;
-    return <form className="case-details case-details-form" onSubmit={event=>event.preventDefault()}>
-      {!locked&&<VoiceDraft patient={data.patientName} visit={data.record.mlcNumber+' · Case information'} reveal={()=>setStep(1)} kind={data.record.caseType} scope={id} fields={details} details={draft} change={update} review={review}/> }
+    return <form className="case-details case-details-form" data-edit-record={locked?undefined:id} onSubmit={event=>event.preventDefault()}>
+      {!locked&&<VoiceDraft patient={data.patientName} visit={data.record.mlcNumber+' · Case information'} reveal={()=>setStep(1)} kind={data.record.caseType} scope={id} section={String(step)} sectionFields={step===1?details:[]} fields={details} details={draft} change={update} review={review}/> }
       <header className="case-details-page-head"><nav aria-label={copy['breadcrumbLabel']??'Breadcrumb'}><a href="#case-history">{copy['dashboardNavCases']}</a><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg><span aria-current="page">{copy['editCase']??'Edit case'}</span></nav><h1>{copy['caseDetails']??'Case details'}</h1></header>
       <nav className="case-details-tabs" role="tablist" aria-label={copy['caseDetailsSections']??'Case details sections'}>{formTabs.map((label,index)=><button key={label} type="button" role="tab" disabled={tabSteps[index]===-1||(tabSteps[index]===2&&caseIssues.length>0)} aria-selected={step===tabSteps[index]} onClick={()=>tabSteps[index]!==-1&&setStep(tabSteps[index]!)}>{label}</button>)}</nav>
       <header className="case-details-hero"><div className="case-details-patient"><span className="case-details-avatar" aria-hidden="true">{profileImageUrl?<img src={profileImageUrl} alt=""/>:personInitials(data.patientName)}</span><div><h2><a href={'#patients?id='+data.record.patientId}>{data.patientName}</a></h2><p><strong>{data.record.mlcNumber}</strong><i aria-hidden="true"/>{copy['library_'+data.record.caseType]??data.record.caseType}</p></div></div><div className="case-details-actions"><span className="pd-status" data-status={normalizedStatus}>{copy['dashboardStatus_'+normalizedStatus]??data.record.status}</span><span className="case-editing-label">{copy['editing']??'Editing'}</span></div></header>

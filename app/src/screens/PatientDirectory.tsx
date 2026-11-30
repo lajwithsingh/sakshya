@@ -1,3 +1,4 @@
+import {directoryRef,matchesDirectoryQuery} from '../data/voiceDirectory.ts';
 import {useEffect,useRef,useState} from 'react';
 import {Avatar} from '../components/ProfileMenu.tsx';
 import {workspace,workspaceFetch} from '../data/workspace.ts';
@@ -46,7 +47,7 @@ export function PatientDirectory({copy,recent,revision,historyReady,onSelect,onC
     if(['draft','review'].includes(record.status))openRecords.add(record.patientId);
   }
   const needle=query.trim().toLocaleLowerCase();
-  const filtered=rows.filter(row=>row.displayName.toLocaleLowerCase().includes(needle) && (!openOnly||openRecords.has(row.id)) && (sex==='all'||sex===row.sex))
+  const filtered=rows.filter(row=>matchesDirectoryQuery(needle,row.displayName,row.patientNumber) && (!openOnly||openRecords.has(row.id)) && (sex==='all'||sex===row.sex))
     .sort((a,b)=>(descending?-1:1)*a.displayName.localeCompare(b.displayName,'en-IN')||a.id.localeCompare(b.id));
   const total=filtered.length, pages=Math.ceil(total/pageSize),currentPage=Math.min(page,Math.max(0,pages-1));
   const visible=filtered.slice(currentPage*pageSize,(currentPage+1)*pageSize);
@@ -59,7 +60,12 @@ export function PatientDirectory({copy,recent,revision,historyReady,onSelect,onC
     if(!historyReady||!record)return <span className="pd-quiet">—</span>;
     return <span className="pd-status" data-status={record.status}>{copy['dashboardStatus_'+record.status]??record.status}</span>;
   }
-  return <section className="pd-panel" data-testid="patient-registry" aria-label={copy['myPatients']}>
+  return <section className="pd-panel" ref={directoryRef({
+    kind:'patient',query,state:load==='failed'?'error':load,
+    search:value=>{setOpenOnly(false);setSex('all');setPage(0);setQuery(value);},
+    rows:()=>filtered.map(row=>({id:row.id,name:row.displayName,reference:row.patientNumber,
+      details:[row.dateOfBirth??'',copy['patientSex_'+row.sex]??row.sex].filter(Boolean),open:()=>onSelect(row.id)})),
+  })} data-testid="patient-registry" data-search-count={load==='ready'?total:undefined} aria-label={copy['myPatients']}>
     <header className="pd-head"><h1>{copy['myPatients']}</h1>
       <label className="pd-search"><Icon name="search"/><input type="search" aria-label={copy['patientLookupLabel']} placeholder={copy['patientLookupPlaceholder']} value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/></label>
     </header>
@@ -68,17 +74,17 @@ export function PatientDirectory({copy,recent,revision,historyReady,onSelect,onC
       <details className="pd-filters" ref={filters} onKeyDown={e=>{if(e.key==='Escape'&&filters.current){filters.current.open=false;filters.current.querySelector('summary')?.focus();}}}><summary><Icon name="filter"/>{copy['pdFilters']}{sex!=='all'&&<b>1</b>}</summary>
         <div><label>{copy['patientSex']}<select value={sex} onChange={e=>{setSex(e.target.value);setPage(0);if(filters.current)filters.current.open=false;}}><option value="all">{copy['pdAll']}</option>{sexOptions.map(k=><option key={k} value={k}>{copy['patientSex_'+k]}</option>)}</select></label></div></details>
       <div className="pd-views" role="group" aria-label={copy['pdLayout']}>{(['grid','list'] as const).map(v=><button type="button" key={v} aria-label={copy[v==='grid'?'pdGrid':'pdList']} title={copy[v==='grid'?'pdGrid':'pdList']} aria-pressed={view===v} onClick={()=>setView(v)}><Icon name={v}/></button>)}</div>
-      <button className="pd-add" onClick={onAdd}><Icon name="plus"/>{copy['pdAdd']}</button>
+      <button type="button" className="pd-add" onClick={onAdd}><Icon name="plus"/>{copy['pdAdd']}</button>
     </div>
     {load==='failed'?<p role="alert">{copy['patientLookup_error']} <button onClick={()=>retry(n=>n+1)}>{copy['reportsRetry']}</button></p>:load==='loading'?<p role="status">{copy['pdLoading']}</p>:!total?<p className="pd-empty" role="status" data-state="idle">{copy[rows.length?'pdNoMatches':'pdNoPatients']}</p>:
     view==='list'?<div className="pd-scroll" role="region" aria-label={copy['pdList']} tabIndex={0}><table className="pd-table"><thead><tr>
       <th scope="col" aria-sort={descending?'descending':'ascending'}><button onClick={()=>{setDescending(!descending);setPage(0);}}>{copy['pdName']}<Icon name="sort"/></button></th>
       {[copy['pdBirth'],copy['patientSex'],copy['pdLatest'],copy['pdRecordDate'],copy['dashboardStatus']].map(label=><th scope="col" key={label}>{label}</th>)}
     </tr></thead><tbody>{visible.map(row=>{const record=latest.get(row.id);return <tr key={row.id} className="pd-patient-row" onClick={()=>onSelect(row.id)}>
-      <th scope="row"><button type="button" className="pd-open" onClick={event=>{event.stopPropagation();onSelect(row.id);}}>{identity(row)}</button></th>
+      <th scope="row"><button type="button" className="pd-open" data-patient-number={row.patientNumber} data-patient-name={row.displayName} onClick={event=>{event.stopPropagation();onSelect(row.id);}}>{identity(row)}</button></th>
       <td>{row.dateOfBirth?dateFormat.format(new Date(row.dateOfBirth)):'—'}</td><td>{copy['patientSex_'+row.sex]??'—'}</td><td>{historyReady&&record?record.caseType:'—'}</td><td>{historyReady&&record?record.updatedAt:'—'}</td><td>{status(record)}</td>
     </tr>;})}</tbody></table></div>:
-    <ul className="pd-cards">{visible.map(row=><li key={row.id}><button className="pd-card-open" onClick={()=>onSelect(row.id)}>{identity(row)}<span>{(historyReady&&latest.get(row.id)?.caseType)||copy['registeredPatient']}</span>{status(latest.get(row.id))}</button></li>)}</ul>}
+    <ul className="pd-cards">{visible.map(row=><li key={row.id}><button className="pd-card-open" data-patient-number={row.patientNumber} data-patient-name={row.displayName} onClick={()=>onSelect(row.id)}>{identity(row)}<span>{(historyReady&&latest.get(row.id)?.caseType)||copy['registeredPatient']}</span>{status(latest.get(row.id))}</button></li>)}</ul>}
     {load==='ready'&&pages>1&&<footer className="pd-pages"><span>{currentPage*pageSize+1}–{Math.min((currentPage+1)*pageSize,total)} / {total}</span><button disabled={currentPage===0} aria-label={copy['pdPrevious']} onClick={()=>setPage(currentPage-1)}><Icon name="prev"/></button><button disabled={currentPage+1>=pages} aria-label={copy['nextPatients']} onClick={()=>setPage(currentPage+1)}><Icon name="next"/></button></footer>}
   </section>;
 }

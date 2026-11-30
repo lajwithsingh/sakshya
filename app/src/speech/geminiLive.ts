@@ -1,3 +1,4 @@
+import {displayReplyCaption} from '../storage/transcript.ts';
 import { workspace } from '../data/workspace.ts';
 import { createWorkspaceControls } from './workspaceControls.ts';
 import type { WorkspaceContext } from '../../../src/workspaceContext.ts';
@@ -325,11 +326,13 @@ export async function startGeminiLive(
     if(previous===value)return;
     priorEntries.set(input,value);
     const row=input.closest('.form-row')?.querySelector('header strong')?.textContent?.trim()??'';
-    const conflict=wrapper?.closest<HTMLElement>('[data-conflict="true"]');
     // Wait for the form to re-render so its plausibility warning for the new value is available.
     setTimeout(()=>{
       if(closedByClient || socket.readyState!==WebSocket.OPEN)return;
-      const warning=wrapper?.closest<HTMLElement>('.clinical-entry')?.dataset['warning']?.slice(0,300);
+      if(!wrapper?.isConnected || !wrapper.getClientRects().length)return;
+      const conflict=wrapper.closest<HTMLElement>('[data-conflict="true"]');
+      const warning=wrapper.closest<HTMLElement>('.clinical-entry')?.dataset['warning']?.slice(0,300);
+      if(!warning && !conflict)return;
       socket.send(JSON.stringify({type:'manual_field_review',path,column:[row,column].filter(Boolean).join(' · '),value,previous,dictated:conflict?.dataset['dictated'],...(warning?{warning}:{})}));
     },60);
   }
@@ -338,9 +341,21 @@ export async function startGeminiLive(
   document.addEventListener('change',reviewManualEntry,true);
   const useControl=createWorkspaceControls();
   let ready = false;
+  function sendContext(context=options.getContext?.()){
+    if(!ready || !context || socket.readyState!==WebSocket.OPEN)return;
+    const form=document.querySelector<HTMLElement>('#workspace-root form[data-voice-section]');
+    const visibleFieldPaths=form?Array.from(form.querySelectorAll<HTMLElement>('[data-clinical-path]'))
+      .filter(group=>Array.from(group.querySelectorAll('input:enabled,select:enabled,textarea:enabled')).some(input=>input.getClientRects().length))
+      .map(group=>group.dataset['clinicalPath']):[];
+    const draft=form?.querySelector<HTMLElement>('[data-draft-scope]')?.dataset;
+    socket.send(JSON.stringify({type:'workspace_context',context:{...context,registrationSection:form?.dataset['voiceSection'],visibleFieldPaths,draftScope:draft?.['draftScope'],draftKind:draft?.['caseKind']}}));
+  }
+  const sectionChanged=()=>sendContext();
+  document.addEventListener('antara-form-section',sectionChanged);
   let responseAudioStarted = false;
+  let replyCaption='';
+  let practitionerHasFloor=true;
   let lastAudioAt = 0;
-  let lastPlaybackEnd = 0;
   let endRequested = false;
   let closedByClient = false;
   let reportedError = false;
@@ -360,13 +375,13 @@ export async function startGeminiLive(
     socket.send(JSON.stringify({ type: 'audio', data }));
   };
 
-  socket.onmessage = (message) => {
+  socket.onmessage = async (message) => {
     const event = parseEvent(message.data);
     if (event === null) return;
     if(event.type==='workspace_control' && event.id && event.name && event.args && ready && !closedByClient){
       let result;
-      try{result=useControl(event.name,event.args);}catch{result={ok:false,code:'PAGE_CONTROL_UNAVAILABLE'};}
-      socket.send(JSON.stringify({type:'control_reply',id:event.id,result}));
+      try{result=await useControl(event.name,event.args);}catch{result={ok:false,code:'PAGE_CONTROL_UNAVAILABLE'};}
+      if(socket.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type:'control_reply',id:event.id,result}));
       return;
     }
     if (event.type === 'end_call') {
@@ -384,15 +399,12 @@ export async function startGeminiLive(
       return;
     }
     if (event.type==='reply_check') { options.onReplyCheck?.(); return; }
-    // Live captions come from the microphone. While Antara's reply is playing, and briefly after, the microphone hears
-    // her own voice from the speakers; those captions are echo, not the practitioner, so they are not shown.
-    const hearingEcho=()=>player.remaining()>0 || Date.now()-lastPlaybackEnd<900;
-    if (event.type==='caption_final' && typeof event.text==='string') { if(!hearingEcho())options.onCaptionFinal?.(event.text); return; }
-    if (event.type === 'caption' && typeof event.text==='string') { if(!hearingEcho())options.onCaption?.(event.text); return; }
+    if (event.type==='caption_final' && typeof event.text==='string') { if(practitionerHasFloor || (!responseAudioStarted && player.remaining()===0))options.onCaptionFinal?.(event.text); return; }
+    if (event.type === 'caption' && typeof event.text==='string') { if(practitionerHasFloor || (!responseAudioStarted && player.remaining()===0))options.onCaption?.(event.text); return; }
     if (event.type === 'idle_check') { options.onIdleCheck?.(); return; }
     if (event.type === 'ready') {
       ready = true;
-      if (options.getContext) socket.send(JSON.stringify({ type: 'workspace_context', context: options.getContext() }));
+      sendContext();
       source?.connect(processor);
       if (options.initialText) socket.send(JSON.stringify({ type: 'text', text: options.initialText }));
       options.onState('listening');
@@ -400,30 +412,36 @@ export async function startGeminiLive(
     }
     if (event.type === 'input_transcript' && typeof event.text === 'string') {
       options.onState('listening');
+      practitionerHasFloor=true;
       options.onTranscript(event.text, event.final === true);
       return;
     }
     if (event.type === 'output_transcript' && typeof event.text === 'string') {
-      // The model sometimes transcribes silence as markers such as "<no speech>{pause}"; never show them.
-      const spoken=event.text.replace(/<s*no[ _-]?speechs*>|{s*pauses*}|[s*(?:silence|pause)s*]/gi,'').trim();
-      if(spoken)options.onAssistantTranscript?.(spoken);
+      practitionerHasFloor=false;
+      replyCaption+=event.text;
+      const caption=displayReplyCaption(replyCaption);
+      if(caption)options.onAssistantTranscript?.(caption);
       return;
     }
     if (event.type === 'audio' && typeof event.data === 'string') {
+      practitionerHasFloor=false;
       lastAudioAt = Date.now();
       options.onState('processing');
       player.play(event.data);
-      lastPlaybackEnd=Date.now()+player.remaining();
       if (!responseAudioStarted) options.onReplyStart?.();
       responseAudioStarted = true;
       return;
     }
     if (event.type === 'interrupted') {
       responseAudioStarted = false;
+      practitionerHasFloor=true;
+      replyCaption='';
       player.interrupt();
+      options.onTurnEnd?.();
       return;
     }
     if (event.type === 'turn_complete') {
+      replyCaption='';
       responseAudioStarted = false;
       options.onTurnEnd?.();
       options.onState(ready ? 'listening' : 'processing');
@@ -449,6 +467,7 @@ export async function startGeminiLive(
   };
 
   async function cleanup(): Promise<void> {
+    document.removeEventListener('antara-form-section',sectionChanged);
     document.removeEventListener('focusin',rememberEntry,true);
     clearTimeout(reviewTimer);
     document.removeEventListener('input',reviewAfterTyping,true);
@@ -465,7 +484,7 @@ export async function startGeminiLive(
 
   return {
     updateContext(context) {
-      if (ready && socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: 'workspace_context', context }));
+      sendContext(context);
     },
     async setMuted(muted): Promise<boolean> {
       if (!ready || cleanedUp) return false;

@@ -33,7 +33,7 @@ export function buildHospitalDashboard(rows: RegisterRow[], copy: Readonly<Recor
       if (row.status==='draft' || row.status==='in_review') officer.activeCases++;
       officers.set(row.officerId,officer);
     }
-    return {id:row.id, patientId:row.patientId, officerId:row.officerId, officer:row.officer, kind:row.caseType, caseRef:row.mlcNumber, patientRef:row.patientNumber, patientName:row.patientName, caseType, updatedAt:date,status};
+    return {id:row.id, patientId:row.patientId, officerId:row.officerId, officer:row.officer, kind:row.caseType, caseRef:row.mlcNumber, patientRef:row.patientNumber, patientName:row.patientName, caseType, updatedAt:date,createdAt:row.createdAt,status};
   });
   return {patients:[...patients.values()],medicalOfficers:[...officers.values()],caseHistory};
 }

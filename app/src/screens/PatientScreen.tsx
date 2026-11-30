@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import {directoryRef,matchesDirectoryQuery} from '../data/voiceDirectory.ts';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import {
   buildDashboardView,
@@ -9,12 +10,12 @@ import {AdminRoster} from './AdminRoster.tsx';
 import {StaffAssistant} from './StaffAssistant.tsx';
 import {roleLabels} from '../components/ProfileMenu.tsx';
 import { draftPhrases } from '../speech/draftPhrases.ts';
-import {VoiceCapturePanel,readCapture} from '../components/VoiceCapture.tsx';
+import {readCapture} from '../components/VoiceCapture.tsx';
 import { VoiceSculpture } from '../components/VoiceSculpture.tsx';
 import { microphoneEnvelope } from '../speech/microphoneEnvelope.ts';
 import { ChatHistory } from './ChatHistory.tsx';
 import { NewCaseFlow, CaseDrawer } from './RecordForms.tsx';
-import { caseDrawerTarget, drawerHash } from '../data/drawer.ts';
+import { drawerHash } from '../data/drawer.ts';
 import { PatientProfile } from './PatientProfile.tsx';
 import { CaseDetails } from './CaseDetails.tsx';
 import { CompletedReports } from './CompletedReports.tsx';
@@ -51,6 +52,31 @@ const connectionCopy: Record<DashboardConnection, string> = {
   live: 'dashboardLive',
   working: 'dashboardWorking',
 };
+
+type ErrorNotice = { id: number; message: string };
+
+function ErrorToast({notice, dismissLabel, onDismiss}: {
+  notice: ErrorNotice; dismissLabel: string; onDismiss: (id: number) => void;
+}) {
+  const [phase, setPhase] = useState<'entering' | 'visible' | 'closing'>('entering');
+  useEffect(() => {
+    if (phase === 'entering') {
+      const frame = requestAnimationFrame(() => setPhase('visible'));
+      return () => cancelAnimationFrame(frame);
+    }
+    // Allow for the 180 ms entrance before counting ten seconds of reading time.
+    const timer = phase === 'visible'
+      ? window.setTimeout(() => setPhase('closing'), 10_200)
+      : window.setTimeout(() => onDismiss(notice.id), 180);
+    return () => window.clearTimeout(timer);
+  }, [phase, notice.id, onDismiss]);
+
+  return <div className="workspace-toast" data-visible={phase === 'visible'}>
+    <span className="workspace-toast-icon" aria-hidden="true">!</span><p role="alert">{notice.message}</p>
+    <button type="button" aria-label={dismissLabel} title={dismissLabel} disabled={phase === 'closing'}
+      onClick={() => setPhase('closing')}><span aria-hidden="true">×</span></button>
+  </div>;
+}
 
 type WorkspaceView = 'patients' | 'cases' | 'officers' | 'reports' | 'rules' | 'voice' | 'chats' | 'staff';
 /** Sidebar sections, as in the clinic reference layout (F34). */
@@ -118,13 +144,22 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
   const [officerIds,setOfficerIds] = useState<string[]>([]);
   const [historyReady,setHistoryReady]=useState(false);
   const [directoryError,setDirectoryError]=useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [errorVisible,setErrorVisible]=useState(false);
+  const [errors, setErrors] = useState<ErrorNotice[]>([]);
+  const nextErrorId = useRef(0);
+  const currentError = errors[0];
+  function enqueueError(message: string) {
+    if (!message.trim()) return;
+    const notice = {id: ++nextErrorId.current, message};
+    setErrors(queue => [...queue, notice]);
+  }
+  const dismissError = useCallback((id: number) => {
+    setErrors(queue => queue[0]?.id === id ? queue.slice(1) : queue);
+  }, []);
   const [statusFilter, setStatusFilter] = useState('all');
   const sessionRef = useRef<GeminiLiveSession | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [ruleContext, setRuleContext] = useState<WorkspaceContext>({ view: 'rules' });
-  const [ruleSelection, setRuleSelection] = useState({ id: '', revision: 0 });
+  const [ruleSelection] = useState({id:'',revision:0});
   const [caseContext, setCaseContext] = useState<WorkspaceContext>({ view: 'case-detail' });
   const [formSection,setFormSection]=useState('registration');
   const [formRevision,setFormRevision]=useState(0);
@@ -217,14 +252,6 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
 
   useEffect(() => () => { void sessionRef.current?.stop(); }, []);
 
-  useEffect(()=>{
-    if(!error){setErrorVisible(false);return;}
-    const show=requestAnimationFrame(()=>setErrorVisible(true));
-    const hide=window.setTimeout(()=>setErrorVisible(false),4200);
-    const clear=window.setTimeout(()=>setError(null),4400);
-    return()=>{cancelAnimationFrame(show);window.clearTimeout(hide);window.clearTimeout(clear);};
-  },[error]);
-
   function addLine(speaker: ConversationLine['speaker'], text: string): void {
     const trimmed = text.trim();
     if (!trimmed) return;
@@ -234,7 +261,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
     setConversation(current => {
       const last = current.at(-1);
       if (!merge || last?.speaker !== speaker) return [...current, line];
-      return [...current.slice(0, -1), { ...last, updatedAt: line.at, text: mergeTranscriptChunk(last.text, trimmed) }];
+      return [...current.slice(0, -1), { ...last, updatedAt: line.at, text: speaker==='assistant'?trimmed:mergeTranscriptChunk(last.text, trimmed) }];
     });
   }
 
@@ -242,7 +269,6 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
     if (starting.current) return;
     starting.current = true;
     setMuted(Boolean(initialText));
-    setError(null);
     setWorkspace(createVoiceWorkspaceState());
     setClarification('');
     setDraftAfter(nextLineId.current);
@@ -266,7 +292,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
           if (!sawSpeechPreview) setDiagnostics(d=>[...d,{event:'speech',at:Date.now()}]);
           sawSpeechPreview = true;
         },
-        onReplyStart: () => setDiagnostics(d=>[...d,{event:'reply',at:Date.now()}]),
+        onReplyStart: () => { setPreview(''); setInterim(''); setDiagnostics(d=>[...d,{event:'reply',at:Date.now()}]); },
         onCaptionFinal: text => setDiagnostics(d=>[...d,{event:'caption_final',at:Date.now(),text}]),
         onReplyCheck: () => setDiagnostics(d=>[...d,{event:'resume',at:Date.now()}]),
         onMicrophoneSamples: samples => {
@@ -302,49 +328,6 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
         onIdleCheck: () => { setDiagnostics(d=>[...d,{event:'idle',at:Date.now()}]); addLine('system', copy['callQuietCheck'] ?? ''); },
         onToolResult: (result) => {
           setDiagnostics(d=>[...d,{event:'tool',at:Date.now(),tool:result.name,code:result.code}]);
-          if (result.ok && ['get_patient_summary', 'get_case', 'create_case', 'save_reviewed_brief', 'generate_fixed_report'].includes(result.name)) {
-            setDraftAfter(nextLineId.current);
-          }
-          if(result.ok && typeof result.output['recordId']==='string' && readCapture()?.mode!=='draft'){
-            const opened=result.output['recordId'];
-            setFormRevision(v=>v+1);
-            if(result.output['ready_for_review']===true)setFormSection('review');
-            if(['save_reviewed_brief','confirm_case_field','get_case','create_case'].includes(result.name)){
-              const gaps=result.output['remaining_gaps'];
-              const group=Array.isArray(gaps)?gaps[0]?.section:undefined;
-              const visitTabs:Readonly<Record<string,string>>={visit:'overview',findings:'observations',evidence:'evidence',doses:'doses',followup:'treatment'};
-              const visitTab=typeof group==='string'?visitTabs[group]:undefined;
-              const tab=result.output['ready_for_review']===true?'review':visitTab?'visits':group?'information':'overview';
-              const destination=new URLSearchParams({id:opened,tab});
-              if(visitTab)destination.set('visitTab',visitTab);
-              setAntaraOpen(true);
-              window.location.hash='case-history?'+destination.toString();
-            }else{
-              const target=caseDrawerTarget(window.location.hash||defaultView,opened,defaultView);
-              if(target)window.location.hash=target;
-            }
-          }
-          if(result.ok && result.name==='register_patient' && typeof result.output['patientId']==='string'){
-            setFormRevision(v=>v+1);setAntaraOpen(true);window.location.hash='patients?id='+result.output['patientId'];
-          }
-          if(result.ok && result.name==='open_new_case_form' && result.code==='NAVIGATING'){
-            const patient=result.output['patient_id'],kind=result.output['case_type'];
-            if(typeof patient==='string'&&typeof kind==='string'){setAntaraOpen(true);window.location.hash='case-history?'+new URLSearchParams({panel:'new-case',patient,kind}).toString();}
-          }
-          if(result.ok && result.name==='generate_fixed_report')setFormRevision(v=>v+1);
-          // Show the finished report straight away.
-          if(result.ok && result.name==='generate_fixed_report' && typeof result.output['reportCaseId']==='string'){setAntaraOpen(true);window.location.hash='reports?id='+result.output['reportCaseId'];}
-          if (result.ok && result.name === 'generate_fixed_report') setReportRevision(n => n + 1);
-          if (result.ok && result.name === 'open_workspace_view' && result.code === 'NAVIGATING') {
-            const requestedView = result.output['view'] === 'forms' ? 'case-history' : result.output['view'];
-            const item = workspaceViews.find(item => item.href.slice(1) === requestedView);
-            const ruleSet = result.output['rule_set'];
-            if (item?.icon === 'rules' && typeof ruleSet === 'string') setRuleSelection(previous => ({ id: ruleSet, revision: previous.revision + 1 }));
-            const status = result.output['case_status'];
-            if (item?.icon === 'cases' && typeof status === 'string') { setPatientSearch(''); setStatusFilter(status); }
-            if(typeof result.output['form_section']==='string')setFormSection(result.output['form_section']);
-            if (item) window.location.hash = item.href;
-          }
           setWorkspace((current) => applyWorkspaceToolResult(current, result));
           if (result.code === 'ASK_OFFICER') {
             const field = result.output['field'];
@@ -353,13 +336,13 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
           } else if (result.ok && ['create_case','get_case','confirm_case_field','save_reviewed_brief','get_patient_summary'].includes(result.name)) {
             setClarification('');
           }
-          const recovering = ['TIME_UNCLEAR','ARRIVAL_UNCLEAR','ARRIVAL_EVIDENCE_UNCLEAR','EVIDENCE_MISMATCH','CLARIFY_ASSESSMENT','RESOLVE_FIELD_CONFLICT','STALE_REQUEST','ASK_OFFICER'].includes(result.code);
-          if (!result.ok && !recovering) {
-            const reason = copy['toolError_' + result.code] ?? copy['toolErrorFallback'];
-            const message = reason ?? copy['liveUnavailable'] ?? '';
-            setError(message);
+          // A tool may ask Antara to inspect, retry, or clarify before the same command succeeds.
+          // Only outcomes with a user-facing error message belong in the toast queue.
+          const message = !result.ok && copy['toolToast_' + result.code];
+          if (message) {
+            enqueueError(message);
             addLine('system', message);
-          } else setError(null);
+          }
 
         },
         onState: state => {
@@ -369,10 +352,10 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
         },
         onError: code => {
           setDiagnostics(d=>[...d,{event:'error',at:Date.now(),code}]);
-          setError(copy[`liveError_${code}`] ?? copy['liveUnavailable'] ?? '');
+          enqueueError(copy[`liveError_${code}`] ?? copy['liveUnavailable'] ?? '');
         },
       });
-    } catch { setError(copy['liveError_connection_failed'] ?? ''); setVoiceState('closed'); }
+    } catch { enqueueError(copy['liveError_connection_failed'] ?? ''); setVoiceState('closed'); }
     finally { starting.current = false; }
   }
 
@@ -411,7 +394,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
     (selected.icon !== 'reports' || item.status === 'ready') &&
     (selected.icon !== 'cases' || statusFilter === 'all' || item.status === statusFilter) &&
     (!officerFilter || item.officerId === officerFilter) &&
-    [item.caseRef,item.patientRef,item.patientName,item.officer,item.caseType].some(value=>value.toLocaleLowerCase().includes(normalizedSearch))
+    matchesDirectoryQuery(normalizedSearch,item.caseRef,item.patientRef,item.patientName,item.officer,item.caseType)
   );
 
   const context: WorkspaceContext = { view: selected.href.slice(1) as Destination };
@@ -433,6 +416,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
   if (selected.icon === 'chats') { context.visibleCount = chats.length; context.selectedChat = !!selectedChat; }
   if (inCaseDetail) Object.assign(context, caseContext, { rows: [] });
   if (drawerCase) Object.assign(context, { view: 'forms', formId: drawerCase, formSection });
+  if(panel==='new-case'||panel==='new-patient')context.registrationPanel=panel;
   const screenPatient = panel === 'new-case' || panel === 'edit-patient' ? params.get('patient') : null;
   if (screenPatient && !context.patientId) context.patientId = screenPatient;
   const onAntaraPage = selected.icon === 'voice';
@@ -451,9 +435,16 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
   const lastOfficer = conversation.findLast(line => line.speaker === 'doctor' && line.id > draftAfter);
   const draftText = interim && currentLine?.speaker !== 'doctor' ? interim : (lastOfficer?.text ?? '') + ' ' + interim;
   const phrases = callActive ? draftPhrases(draftText) : [];
-  const muteControl = callActive && <button className="mic-toggle" type="button" aria-pressed={muted} onClick={async () => {
+  const micAction = copy[muted ? 'unmuteMic' : 'muteMic'];
+  const muteControl = callActive && <button className="mic-toggle" type="button" aria-label={micAction} title={micAction} data-muted={muted} onClick={async () => {
     if (await sessionRef.current?.setMuted(!muted)) setMuted(!muted);
-  }}>{copy[muted ? 'unmuteMic' : 'muteMic']}</button>;
+  }}>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      {muted ? <path d="M3 3l18 18M9 9v3a3 3 0 0 0 5.1 2.1M9 5a3 3 0 0 1 6 0v4M5 10v2a7 7 0 0 0 12 5M19 10v2"/> :
+        <><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/></>}
+      <path d="M12 19v3m-4 0h8"/>
+    </svg>
+  </button>;
 
   const closeDrawer = () => setPanel(null);
   const patientParam = params.get('patient');
@@ -464,9 +455,9 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
       onCreated={id => { setFormSection('registration'); setFormRevision(v => v + 1); window.location.hash='case-history?id='+id; }} />
     : drawerCase ? <CaseDrawer key={drawerCase} id={drawerCase} isNew={params.has('fresh')} section={formSection} choose={setFormSection} revision={formRevision} copy={copy}
       page onClose={closeDrawer} onFinal={() => setReportRevision(v => v + 1)} onFollowup={id => setPanel({ panel: 'new-case', patient: id })} />
-    : (panel === 'new-patient' || editPatient) ? <PatientRegistrationDrawer copy={copy} page onClose={closeDrawer}
+    : (panel === 'new-patient' || editPatient) ? <PatientRegistrationDrawer antenatalRegistration={returnToCase&&persona.role==='asha'} copy={copy} page onClose={closeDrawer}
       {...(editPatient?{patientId:editPatient}:{})}
-      onRegistered={id => { setFormRevision(v => v + 1); if(returnToCase)setPanel({panel:'new-case',patient:id});else window.location.hash='patients?id='+id; }} />
+      onRegistered={id => { setFormRevision(v => v + 1); if(returnToCase)window.location.hash='case-history?'+new URLSearchParams({panel:'new-case',patient:id,...(persona.role==='asha'?{kind:'antenatal'}:{})}).toString();else window.location.hash='patients?id='+id; }} />
     : null;
   const drawer = !admin&&!onAntaraPage&&(antaraOpen||panel==='antara')?<SideDrawer title={copy['controllerName']??'Antara'} subtitle={copy['askAntaraShort']??'Clinical voice assistant'} closeLabel={copy['drawerClose']??'Close'} onClose={()=>{setAntaraOpen(false);if(panel==='antara')closeDrawer();}}>
     <section className="antara-side-panel" data-active={callActive}>
@@ -481,9 +472,8 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
           <div className="caption-tail"><p dir="auto">{caption}</p></div>
         </section> : <p className="studio-hint">{copy['conversationHint']}</p>}
       </div>
-      <VoiceCapturePanel/>
       <form className="assistant-composer antara-side-composer" onSubmit={event=>{event.preventDefault();void sendTypedFallback();}}><input aria-label={copy['askAboutPage']} placeholder={copy['askAntara']} value={typedText} onChange={event=>setTypedText(event.target.value)}/><button className="primary-action" disabled={!typedText.trim()||voiceState==='connecting'}>{copy['chatSend']}</button></form>
-      {callActive&&<div className="studio-actions antara-side-actions">{muteControl}<button type="button" className="end-call" onClick={()=>void stopCall()}>{copy['callEnd']}</button></div>}
+      {callActive&&<div className="studio-actions antara-side-actions">{muteControl}</div>}
     </section>
   </SideDrawer>:null;
   const groups = [...new Set(links.map(item => navGroup[item.icon]))];
@@ -507,7 +497,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
           <div className="dashboard-topbar-spacer" />
           {persona.role && !admin && <form className="top-search" role="search" onSubmit={e => { e.preventDefault(); const q = new FormData(e.currentTarget).get('q'); window.location.hash = 'patients?q=' + encodeURIComponent(String(q ?? '').trim()); }}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
-            <input name="q" type="search" aria-label={copy['topSearchLabel']} placeholder={copy['topSearchPlaceholder']} /></form>}
+            <input name="q" data-voice-search="patients" type="search" aria-label={copy['topSearchLabel']} placeholder={copy['topSearchPlaceholder']} /></form>}
           {!admin&&selected.icon!=='voice'&&<button type="button" className="top-antara" data-active={callActive} aria-label={copy['askAntaraShort']??'Ask Antara'} aria-expanded={antaraOpen||panel==='antara'} onClick={()=>setAntaraOpen(open=>!open)}><span className="top-antara-blob" aria-hidden="true"/><span>{copy['askAntaraShort']??'Ask Antara'}</span></button>}
           {profileControl}
         </header>
@@ -519,11 +509,6 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
           {directoryError && ['#patients','#medical-officers','#case-history'].includes(section ?? '') && <p role="alert">{copy['formError_UNAVAILABLE']} <button onClick={()=>setFormRevision(n=>n+1)}>{copy['reportsRetry']}</button></p>}
           {saveFailed && <p role="status">{copy['chatSaveFailed']}</p>}
           {archiveFailed && selected.icon === 'chats' && <p role="status">{copy['chatArchiveUnavailable']}</p>}
-          {error&&<div className="workspace-toast" data-visible={errorVisible} role="alert">
-            <span className="workspace-toast-icon" aria-hidden="true">!</span><p>{error}</p>
-            <button type="button" aria-label={copy['toastDismiss']??'Dismiss'} onClick={()=>{setErrorVisible(false);window.setTimeout(()=>setError(null),180);}}>×</button>
-          </div>}
-
           <section className="hospital-dashboard-grid" data-view={selected.icon}>
             <article className="hospital-card voice-assistant-panel" hidden={selected.icon !== 'voice'} data-testid="live-conversation" aria-labelledby="conversation-title">
               <h1 className="sr-only" id="conversation-title">{copy['controllerName']}</h1>
@@ -587,7 +572,13 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
             {inCaseDetail && caseDetail(setCaseContext)}
             {selected.icon === 'reports' && <CompletedReports id={recordId} copy={copy} revision={reportRevision} query={patientSearch} onQueryChange={setPatientSearch} onCount={setReportCount} />}
             {selected.icon==='cases'&&caseRecordId&&<CaseDetails key={[caseRecordId,formRevision,params.get('tab'),params.get('visitTab')].join('-')} id={caseRecordId} copy={copy} onEdit={()=>setPanel({panel:'case',case:caseRecordId})}/>}
-            <section className="hospital-card case-history-card pd-panel case-register" id="history-panel" hidden={inCaseDetail || !!caseRecordId || selected.icon !== 'cases'} data-testid="case-history">
+            <section className="hospital-card case-history-card pd-panel case-register" id="history-panel" ref={directoryRef({
+              kind:'case',query:patientSearch,state:directoryError?'error':historyReady?'ready':'loading',
+              search:value=>{setStatusFilter('all');setPatientSearch(value);},
+              rows:()=>history.map(item=>({id:item.id,name:item.patientName,reference:item.caseRef,date:item.createdAt,
+                details:[item.caseType,item.updatedAt,copy['dashboardStatus_'+item.status]??item.status,item.patientRef],
+                open:()=>{window.location.hash='case-history?id='+item.id;}})),
+            })} data-load-state={directoryError?"error":historyReady?"ready":"loading"} hidden={inCaseDetail || !!caseRecordId || selected.icon !== 'cases'} data-testid="case-history">
               <header className="pd-head"><h1>{officerFilter ? copy['assignedCases'] : copy['dashboardNavCases']}{officerFilter && ' · '+(hospitalDashboardData.medicalOfficers.find(person=>person.officerRef===officerFilter)?.displayName ?? copy['dashboardNavOfficers'])}</h1>
                 <label className="pd-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/></svg><input type="search" aria-label={copy['dashboardSearchLabel']} placeholder={copy['dashboardSearchPlaceholder']} value={patientSearch} onChange={e=>setPatientSearch(e.target.value)}/></label>
               </header>
@@ -597,7 +588,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
                 <a className="pd-add" href={panelHref({panel:'new-case'},'#case-history')}>+ {copy['patientNewCase']??'New case'}</a>
               </div>
               <div className="pd-scroll"><table className="pd-table case-register-table"><thead><tr><th>{copy['dashboardCaseId']}</th><th>{copy['dashboardPatient']}</th><th>{copy['dashboardCaseType']}</th><th>{copy['formArrivalTime']}</th><th>{copy['responsibleOfficer']}</th><th>{copy['dashboardStatus']}</th></tr></thead><tbody>{history.map(item=><tr key={item.caseRef}>
-                <td data-label={copy['dashboardCaseId']}><a href={'#case-history?id='+item.id}>{item.caseRef}</a></td>
+                <td data-label={copy['dashboardCaseId']}><a data-record-name={item.patientName} data-record-number={item.caseRef} href={'#case-history?id='+item.id}>{item.caseRef}</a></td>
                 <td data-label={copy['dashboardPatient']}><a href={'#patients?id='+item.patientId}>{item.patientName}</a><small className="case-register-patient-number">{item.patientRef}</small></td>
                 <td data-label={copy['dashboardCaseType']}>{item.caseType}</td><td data-label={copy['formArrivalTime']}>{item.updatedAt}</td>
                 <td data-label={copy['responsibleOfficer']}><a href={'#case-history?officer='+item.officerId}>{item.officer}</a></td>
@@ -631,6 +622,8 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
         </div>
         {drawer}
       </section>
+      {currentError && <ErrorToast key={currentError.id} notice={currentError}
+        dismissLabel={copy['toastDismiss'] ?? 'Dismiss notification'} onDismiss={dismissError}/>}
     </main>
   );
 }

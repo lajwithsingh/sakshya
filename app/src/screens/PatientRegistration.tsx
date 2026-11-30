@@ -1,6 +1,6 @@
 import '@fontsource-variable/manrope';
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Avatar } from '../components/ProfileMenu.tsx';
 import { SideDrawer } from '../components/SideDrawer.tsx';
@@ -58,7 +58,8 @@ function text(value:string):string|null {
   return clean||null;
 }
 
-export function PatientRegistrationDrawer({copy,companion,onClose,onRegistered,patientId,page=false}:{copy:Copy;companion?:ReactNode;onClose:()=>void;onRegistered:(id:string)=>void;patientId?:string;page?:boolean}){
+export function PatientRegistrationDrawer({copy,companion,onClose,onRegistered,patientId,page=false,antenatalRegistration=false}:{antenatalRegistration?:boolean;copy:Copy;companion?:ReactNode;onClose:()=>void;onRegistered:(id:string)=>void;patientId?:string;page?:boolean}){
+  const requestKey=useRef(crypto.randomUUID());
   const [step,setStep]=useState(0);
   const [draft,setDraft]=useState<Draft>(blank);
   const [loadedRecord,setLoadedRecord]=useState<PatientRecord|null>(null);
@@ -69,7 +70,7 @@ export function PatientRegistrationDrawer({copy,companion,onClose,onRegistered,p
   const [error,setError]=useState('');
   const name=draft.displayName.trim();
   const ageValid=/^\d{1,3}$/.test(draft.ageYears.trim())&&Number(draft.ageYears)<=130;
-  const identityValid=name.length>=3&&!!draft.sex&&(!!draft.dateOfBirth||ageValid);
+  const identityValid=name.length>=3&&!!draft.sex&&(!antenatalRegistration||draft.sex!=='male')&&(!!draft.dateOfBirth||ageValid);
   const photoValid=!draft.profileImageUrl.trim()||/^(https?:\/\/|\/)/i.test(draft.profileImageUrl.trim());
   const today=new Date().toISOString().slice(0,10);
   const steps=useMemo(()=>[
@@ -91,16 +92,18 @@ export function PatientRegistrationDrawer({copy,companion,onClose,onRegistered,p
 
   const update=<K extends keyof Draft>(key:K,value:Draft[K])=>setDraft(current=>({...current,[key]:value}));
   const canContinue=step===0?identityValid&&photoValid:true;
+  useEffect(()=>{document.dispatchEvent(new Event('antara-form-section'));},[step,loadState]);
 
   async function submit(event:FormEvent<HTMLFormElement>):Promise<void>{
     event.preventDefault();
     if(page&&step<2){if(step!==0||canContinue)setStep(current=>current+1);return;}
     if(!page&&step<3){if(canContinue)setStep(current=>current+1);return;}
     if((!page&&!confirmed)||busy||!identityValid||!photoValid)return;
+    const form=event.currentTarget;
     setBusy(true);setError('');
     try{
       const patient=await request<{readonly id:string}>(patientId?'/api/v1/patients/'+encodeURIComponent(patientId):'/api/v1/patients',{
-        method:patientId?'PATCH':'POST',headers:{'content-type':'application/json',...(!patientId?{'idempotency-key':crypto.randomUUID()}: {})},
+        method:patientId?'PATCH':'POST',headers:{'content-type':'application/json',...(!patientId?{'idempotency-key':requestKey.current}: {})},
         body:JSON.stringify({displayName:name,profileImageUrl:text(draft.profileImageUrl),sex:draft.sex,dateOfBirth:draft.dateOfBirth||null,
           ...(!draft.dateOfBirth&&ageValid?{ageYears:Number(draft.ageYears),ageIsEstimate:draft.ageIsEstimate}:{}),
           phone:text(draft.phone),address:text(draft.address),identificationMarks:lines(draft.identificationMarks),alerts:lines(draft.alerts),
@@ -108,8 +111,9 @@ export function PatientRegistrationDrawer({copy,companion,onClose,onRegistered,p
           background:{pastIllness:text(draft.pastIllness),medications:text(draft.medications),allergies:text(draft.allergies)},
           ...(patientId?{confirmed:true}:{summaryProvided:true,identityReadbackConfirmed:true})}),
       });
+      form.dispatchEvent(new CustomEvent('antara-save-result',{detail:true}));
       onRegistered(patient.id);
-    }catch(reason){setError(reason instanceof Error?reason.message:'UNAVAILABLE');}
+    }catch(reason){setError(reason instanceof Error?reason.message:'UNAVAILABLE');form.dispatchEvent(new CustomEvent('antara-save-result',{detail:false}));}
     finally{setBusy(false);}
   }
 
@@ -128,7 +132,7 @@ export function PatientRegistrationDrawer({copy,companion,onClose,onRegistered,p
     const sexLabel=draft.sex?(copy['patientSex_'+draft.sex]??draft.sex):(copy['formBlank']??'Not selected');
     const ageLabel=draft.dateOfBirth||draft.ageYears?draft.dateOfBirth||`${draft.ageYears} ${copy['patientYears']??'years'}`:(copy['patientAgeOrBirth']??'Date of birth or age');
     const modeTitle=patientId?(copy['editPatientTitle']??'Edit patient'):(copy['newPatientTitle']??'Add new patient');
-    return <form id="patient-registration-form" className="patient-profile patient-profile-form" onSubmit={event=>void submit(event)}>
+    return <form id="patient-registration-form" data-voice-section={['identity','background','patient-review'][step]} data-edit-record={loadedRecord?.patient.id} data-antenatal-stage={antenatalRegistration?['identity','background','patient-review'][step]:undefined} data-review-key={antenatalRegistration&&step===2?requestKey.current:undefined} className="patient-profile patient-profile-form" onSubmit={event=>void submit(event)}>
       <header className="patient-profile-page-head">
         <nav className="patient-profile-breadcrumb" aria-label={copy['breadcrumbLabel']??'Breadcrumb'}><a href="#patients">{copy['dashboardNavPatients']}</a><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg><span aria-current="page">{modeTitle}</span></nav>
         <h1>{copy['patientDetails']??'Patient details'}</h1>
@@ -141,16 +145,16 @@ export function PatientRegistrationDrawer({copy,companion,onClose,onRegistered,p
       <section className="patient-profile-tab-panel patient-profile-form-panel" role="tabpanel">
         {step===0&&<div className="patient-profile-grid">
           <section className="patient-info-card"><header><span aria-hidden="true"><svg viewBox="0 0 20 20"><circle cx="10" cy="6.5" r="3"/><path d="M4.5 16c.6-3 2.4-4.5 5.5-4.5s4.9 1.5 5.5 4.5"/></svg></span><h2>{copy['patientIdentityTitle']}</h2></header><dl>
-            <div><dt>{copy['formPatient']}</dt><dd><input autoFocus required minLength={3} maxLength={200} value={draft.displayName} onChange={event=>update('displayName',event.target.value)} placeholder={copy['patientNamePlaceholder']}/></dd></div>
+            <div><dt>{copy['formPatient']}</dt><dd><input autoFocus required minLength={3} maxLength={200} data-voice-entry="literal" value={draft.displayName} onChange={event=>update('displayName',event.target.value)} placeholder={copy['patientNamePlaceholder']}/></dd></div>
             <div><dt>{copy['patientPhotoUrl']}</dt><dd><input type="url" maxLength={1000} value={draft.profileImageUrl} onChange={event=>update('profileImageUrl',event.target.value)} placeholder="https://…"/>{!photoValid&&<small className="patient-field-error">{copy['patientPhotoInvalid']}</small>}</dd></div>
-            <div><dt>{copy['patientSex']}</dt><dd><div className="patient-inline-options">{(['female','male','intersex'] as const).map(value=><label key={value} data-selected={draft.sex===value}><input type="radio" name="patient-sex" value={value} checked={draft.sex===value} onChange={()=>update('sex',value)}/><span>{copy['patientSex_'+value]}</span></label>)}</div></dd></div>
+            <div><dt>{copy['patientSex']}</dt><dd><div className="patient-inline-options">{(['female','male','intersex'] as const).filter(value=>!antenatalRegistration||value!=='male').map(value=><label key={value} data-selected={draft.sex===value}><input type="radio" name="patient-sex" value={value} checked={draft.sex===value} onChange={()=>update('sex',value)}/><span>{copy['patientSex_'+value]}</span></label>)}</div></dd></div>
             <div><dt>{copy['patientDateOfBirth']}</dt><dd><input type="date" max={today} value={draft.dateOfBirth} onChange={event=>update('dateOfBirth',event.target.value)}/></dd></div>
             <div><dt>{copy['patientAgeYears']}</dt><dd><div className="patient-inline-age"><input type="number" inputMode="numeric" min={0} max={130} disabled={!!draft.dateOfBirth} value={draft.ageYears} onChange={event=>update('ageYears',event.target.value)}/><label><input type="checkbox" disabled={!!draft.dateOfBirth||!draft.ageYears} checked={draft.ageIsEstimate} onChange={event=>update('ageIsEstimate',event.target.checked)}/>{copy['patientAgeEstimate']}</label></div></dd></div>
             <div><dt>{copy['patientIdentificationMarks']}</dt><dd><textarea rows={2} maxLength={4000} value={draft.identificationMarks} onChange={event=>update('identificationMarks',event.target.value)} placeholder={copy['patientListHint']}/></dd></div>
           </dl></section>
           <section className="patient-info-card"><header><span aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M6.1 3.7 8 7.4 6.6 8.8c.8 1.8 2.2 3.2 4 4l1.4-1.4 3.7 1.9v2.2c0 .7-.6 1.2-1.2 1.2C8.2 16.7 3.3 11.8 3.3 5.5c0-.7.5-1.2 1.2-1.2h1.6Z"/></svg></span><h2>{copy['patientContactTitle']}</h2></header><dl>
             <div><dt>{copy['patientPhone']}</dt><dd><input type="tel" maxLength={50} value={draft.phone} onChange={event=>update('phone',event.target.value)} placeholder={copy['patientPhonePlaceholder']}/></dd></div>
-            <div><dt>{copy['patientAddress']}</dt><dd><textarea rows={3} maxLength={2000} value={draft.address} onChange={event=>update('address',event.target.value)} placeholder={copy['patientAddressPlaceholder']}/></dd></div>
+            <div><dt>{copy['patientAddress']}</dt><dd><textarea rows={3} maxLength={2000} data-voice-entry="literal" value={draft.address} onChange={event=>update('address',event.target.value)} placeholder={copy['patientAddressPlaceholder']}/></dd></div>
             <div><dt>{copy['patientRegistrationSource']}</dt><dd><select value={draft.registrationSource} onChange={event=>update('registrationSource',event.target.value)}>{['walk_in','asha','police','referral','outreach','other'].map(value=><option key={value} value={value}>{copy['patientSource_'+value]}</option>)}</select></dd></div>
             <div><dt>{copy['patientRegistrationNotes']}</dt><dd><textarea rows={3} maxLength={1000} value={draft.registrationNotes} onChange={event=>update('registrationNotes',event.target.value)} placeholder={copy['patientRegistrationNotesHint']}/></dd></div>
           </dl></section>
@@ -167,7 +171,7 @@ export function PatientRegistrationDrawer({copy,companion,onClose,onRegistered,p
           {error&&<p className="wizard-error" role="alert">{copy['patientRegistrationFailed']}: {error}</p>}
         </section>}
       </section>
-      <footer className="detail-form-actions"><button type="button" className="detail-form-cancel" onClick={onClose}>{copy['cancelStaff']??'Cancel'}</button>{step>0&&<button type="button" onClick={()=>setStep(current=>current-1)} disabled={busy}>{copy['staffBack']??'Back'}</button>}<button type="submit" className="form-primary" disabled={busy||(step===0&&!canContinue)||(step===2&&(!identityValid||!photoValid))}>{step===2?(patientId?(copy['patientSaveChanges']??'Save changes'):(copy['patientRegisterAction']??'Register patient')):(copy['staffNextStep']??'Next')}</button></footer>
+      <footer className="detail-form-actions"><button type="button" className="detail-form-cancel" onClick={onClose}>{copy['cancelStaff']??'Cancel'}</button>{step>0&&<button type="button" onClick={()=>setStep(current=>current-1)} disabled={busy}>{copy['staffBack']??'Back'}</button>}<button type="submit" data-voice-action={step===2?'save':'advance'} className="form-primary" disabled={busy||(step===0&&!canContinue)||(step===2&&(!identityValid||!photoValid))}>{step===2?(patientId?(copy['patientSaveChanges']??'Save changes'):(copy['patientRegisterAction']??'Register patient')):(copy['staffNextStep']??'Next')}</button></footer>
     </form>;
   }
 
@@ -178,7 +182,7 @@ export function PatientRegistrationDrawer({copy,companion,onClose,onRegistered,p
         <header><h3 id="patient-step-identity">{copy['patientIdentityTitle']}</h3><p>{copy['patientIdentityHint']}</p></header>
         <div className="patient-photo-row"><Avatar name={name||copy['patientPhotoPlaceholder']||'Patient'} profileImageUrl={text(draft.profileImageUrl)}/><label>{copy['patientPhotoUrl']}<input type="text" inputMode="url" maxLength={1000} value={draft.profileImageUrl} onChange={event=>update('profileImageUrl',event.target.value)} placeholder="https://…"/><small>{copy['patientPhotoHint']}</small></label></div>
         {!photoValid&&<p className="wizard-error" role="alert">{copy['patientPhotoInvalid']}</p>}
-        <label>{copy['formPatient']}<input autoFocus required minLength={3} maxLength={200} value={draft.displayName} onChange={event=>update('displayName',event.target.value)} placeholder={copy['patientNamePlaceholder']}/></label>
+        <label>{copy['formPatient']}<input autoFocus required minLength={3} maxLength={200} data-voice-entry="literal" value={draft.displayName} onChange={event=>update('displayName',event.target.value)} placeholder={copy['patientNamePlaceholder']}/></label>
         <fieldset className="patient-choice"><legend>{copy['patientSex']}</legend><div>{(['female','male','intersex'] as const).map(value=><label key={value} data-selected={draft.sex===value}><input type="radio" name="patient-sex" value={value} checked={draft.sex===value} onChange={()=>update('sex',value)}/>{copy['patientSex_'+value]}</label>)}</div></fieldset>
         <fieldset className="patient-age"><legend>{copy['patientAgeOrBirth']}</legend><div className="wizard-two-columns">
           <label>{copy['patientDateOfBirth']}<input type="date" max={today} value={draft.dateOfBirth} onChange={event=>update('dateOfBirth',event.target.value)}/></label>
@@ -189,7 +193,7 @@ export function PatientRegistrationDrawer({copy,companion,onClose,onRegistered,p
       {(page||step===1)&&<section className="patient-wizard-step" aria-labelledby="patient-step-contact">
         <header><h3 id="patient-step-contact">{copy['patientContactTitle']}</h3><p>{copy['patientContactHint']}</p></header>
         <label>{copy['patientPhone']}<input type="tel" maxLength={50} value={draft.phone} onChange={event=>update('phone',event.target.value)} placeholder={copy['patientPhonePlaceholder']}/></label>
-        <label>{copy['patientAddress']}<textarea maxLength={2000} rows={4} value={draft.address} onChange={event=>update('address',event.target.value)} placeholder={copy['patientAddressPlaceholder']}/></label>
+        <label>{copy['patientAddress']}<textarea maxLength={2000} rows={4} data-voice-entry="literal" value={draft.address} onChange={event=>update('address',event.target.value)} placeholder={copy['patientAddressPlaceholder']}/></label>
         <label>{copy['patientRegistrationSource']}<select value={draft.registrationSource} onChange={event=>update('registrationSource',event.target.value)}>{['walk_in','asha','police','referral','outreach','other'].map(value=><option key={value} value={value}>{copy['patientSource_'+value]}</option>)}</select></label>
         <label>{copy['patientRegistrationNotes']}<textarea maxLength={1000} rows={3} value={draft.registrationNotes} onChange={event=>update('registrationNotes',event.target.value)} placeholder={copy['patientRegistrationNotesHint']}/></label>
       </section>}

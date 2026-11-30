@@ -139,7 +139,8 @@ export function createPostgresRecordRepository(pool: Pool): RecordRepository {
       return withPrincipal(pool, principal, async client => {
         const result = await client.query(`SELECT ${patientColumns} FROM patients p JOIN patient_identity i ON i.patient_id=p.id
           WHERE ($1::text IS NULL OR (p.patient_number,p.id)>($1::text,$2::uuid))
-          ORDER BY p.patient_number,p.id LIMIT 11`, [cursor?.patientNumber ?? null, cursor?.id ?? null]);
+            AND ($3::text <> 'asha' OR i.sex IS DISTINCT FROM 'male')
+          ORDER BY p.patient_number,p.id LIMIT 11`, [cursor?.patientNumber ?? null, cursor?.id ?? null, principal.role]);
         const rows = result.rows.map(patientFromRow);
         const items = rows.slice(0, 10);
         const last = items.at(-1);
@@ -211,7 +212,9 @@ export function createPostgresRecordRepository(pool: Pool): RecordRepository {
       if (normalized.length < 3) return [];
       return withPrincipal(pool, principal, async client => {
         const result = await client.query(`SELECT ${patientColumns} FROM patients p JOIN patient_identity i ON i.patient_id=p.id
-          WHERE p.patient_number ILIKE $1 OR i.display_name ILIKE $1 ORDER BY p.patient_number,p.id LIMIT 10`, [`%${normalized}%`]);
+          WHERE (p.patient_number ILIKE $1 OR i.display_name ILIKE $1)
+            AND ($2::text <> 'asha' OR i.sex IS DISTINCT FROM 'male')
+          ORDER BY p.patient_number,p.id LIMIT 10`, [`%${normalized}%`,principal.role]);
         return result.rows.map(patientFromRow);
       });
     },
@@ -222,7 +225,8 @@ export function createPostgresRecordRepository(pool: Pool): RecordRepository {
         const result = await client.query(`SELECT ${patientColumns} FROM patients p JOIN patient_identity i ON i.patient_id=p.id
           WHERE (p.patient_number ILIKE $1 OR i.display_name ILIKE $1)
             AND ($2::text IS NULL OR (p.patient_number,p.id)>($2::text,$3::uuid))
-          ORDER BY p.patient_number,p.id LIMIT 11`, [`%${normalized}%`, cursor?.patientNumber ?? null, cursor?.id ?? null]);
+            AND ($4::text <> 'asha' OR i.sex IS DISTINCT FROM 'male')
+          ORDER BY p.patient_number,p.id LIMIT 11`, [`%${normalized}%`, cursor?.patientNumber ?? null, cursor?.id ?? null, principal.role]);
         const rows = result.rows.map(patientFromRow);
         const items = rows.slice(0, 10);
         const last = items.at(-1);
@@ -400,7 +404,7 @@ export function createPostgresRecordRepository(pool: Pool): RecordRepository {
         const ageIsEstimate = ageYears !== null && input.ageIsEstimate === true;
         await client.query('UPDATE patients SET alerts=$2::jsonb,updated_at=now() WHERE id=$1', [patientId, JSON.stringify(input.alerts)]);
         await client.query(`UPDATE patient_identity SET display_name=$2,profile_image_url=$3,date_of_birth=$4,sex=$5,
-          phone=$6,address=$7,identification_marks=$8::jsonb,registration=$9::jsonb,age_years=$10,
+          phone=$6,address=$7,identification_marks=$8::jsonb,registration=registration || $9::jsonb,age_years=$10,
           age_recorded_on=$11,age_is_estimate=$12,updated_at=now() WHERE patient_id=$1`,
           [patientId,input.displayName,input.profileImageUrl,input.dateOfBirth,input.sex,input.phone,input.address,
             JSON.stringify(input.identificationMarks),JSON.stringify(input.registration),ageYears,ageRecordedOn,ageIsEstimate]);

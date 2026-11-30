@@ -3,7 +3,7 @@ function words(value: string): string[] {
 }
 
 function comparable(value: string): string {
-  return value.toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  return value.normalize('NFC').toLocaleLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
 }
 
 export function mergeTranscriptChunk(current: string, incoming: string): string {
@@ -21,4 +21,9 @@ export function mergeTranscriptChunk(current: string, incoming: string): string 
     }
   }
   return [...left, ...right].join(' ');
+}
+
+// Output transcription streams text fragments, which may split a word or a combining mark.
+export function displayReplyCaption(raw:string):string {
+  return raw.replace(/<\s*no[ _-]speech\s*>|\{\s*pause\s*\}|\[\s*(?:silence|pause)\s*\]/giu,'').trim();
 }

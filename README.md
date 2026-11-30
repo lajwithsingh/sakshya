@@ -2,7 +2,7 @@
 
 Sakshya is a voice-first clinical documentation prototype for a single hospital in India. A medical officer can describe an encounter in English or Hinglish, review the fields captured by **Antara**, and prepare a medico-legal report. Accredited Social Health Activists (ASHA workers) use the same application to document antenatal visits and follow-ups.
 
-The core workflow starts with a spoken account and ends with a record the practitioner has reviewed. Antara uses the selected case type to identify missing details. For example, if an officer dictates a burn estimate of 20% and later enters 40% for the same visit, the form asks which reading belongs to that assessment.
+The core workflow starts with a spoken account and ends with a record the practitioner has reviewed. The practitioner directs navigation and saving. Antara enters dictated values into the open form, where the case-specific rules check them. For example, if an officer dictates a burn estimate of 20% and later enters 40% for the same visit, the form asks which reading belongs to that assessment.
 
 ## Quick start
 
@@ -23,8 +23,8 @@ To stop the app, run `docker compose down`. The named database volume retains yo
 Use a fictional patient and a medical officer profile for this walkthrough.
 
 1. Open **Cases → New case**, select the patient, and choose **Burns**. Case registration includes the first visit.
-2. Open **Ask Antara**, click the animated blob, and allow microphone access. Try saying, *“This is the first visit. The patient reports a hot-water spill at home this morning. My initial burn estimate is twenty percent.”*
-3. Inspect the captured fields and any supporting transcript excerpts. Answer Antara’s follow-up questions for the selected case type. You can also edit the fields directly.
+2. Open **Ask Antara**, click the blob and allow microphone access. Say *“Go to Case information.”* Dictate the details for that page. Antara enters the matching values and stays there.
+3. Say *“Open Visits,”* then *“Open Observations.”* With the burn estimate field visible, say *“My initial burn estimate is twenty percent.”* Inspect the captured value and its supporting words.
 4. To try conflict review, change the captured 20% estimate to 40% for the same assessment. Resolve the discrepancy before advancing. If 40% came from a later assessment, record its time so both readings retain their meaning.
 5. Review and save the case. Reopen the patient’s case and first visit to inspect the saved information. Finalised reports are available from **Reports** for printing or PDF export.
 
@@ -32,7 +32,7 @@ Medical officer workflows cover assault, road traffic injury, poisoning, burns, 
 
 ## Enable Antara
 
-Antara connects to Gemini Live on Google Cloud Vertex AI through the Sakshya backend. Use a Google Cloud project with access to the configured Live model in the selected region. Audio from a live call is sent to Google Cloud for processing. Use fictional information when demonstrating the prototype.
+Antara connects to Gemini Live on Google Cloud Vertex AI through the Sakshya backend. Use a Google Cloud project with access to the configured Live model in the selected region. Audio from a live call is sent to Google Cloud for processing. Spoken replies and captions follow the practitioner’s language. Names, addresses, place names and identifiers use the practitioner’s wording. Directory searches also use that wording directly. For dictated clinical prose, Sakshya sends the field label, proposed English value and source quotation to a separate, short-lived session with the configured Gemini Live model. That session can only return a translation check. It closes after each field and uses the same project and region as the voice call. If the check is unavailable, the entry stays unchanged. These checks also consume Live model usage. Use fictional information when demonstrating the prototype.
 
 For **Docker Compose**, copy [.env.example](.env.example) to a local file named `.env`. Set the following values on the machine running Docker.
 

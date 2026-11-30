@@ -1,5 +1,5 @@
 /** Right-side drawer state lives in the hash so Antara, links and Back all open and close it the same way (F34). */
-export const drawerKeys = ['panel', 'case', 'patient', 'kind', 'staff', 'fresh'] as const;
+export const drawerKeys = ['panel', 'case', 'patient', 'kind', 'staff', 'fresh', 'return'] as const;
 
 export function drawerHash(hash: string, next: Record<string, string> | null, fallback = '#assistant'): string {
   const [page = fallback, query = ''] = (hash || fallback).split('?');

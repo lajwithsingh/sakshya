@@ -19,16 +19,11 @@ import {
   type SttRequest,
 } from './stt.ts';
 import type { AllegedHistory } from '../src/engine/rules.ts';
-import {
-  createGeminiLiveEvents,
-  type LiveSessionContext,
-  type LiveToolExecutor,
-} from './live.ts';
+import {createGeminiLiveEvents} from './live.ts';
 import { AuthenticationError, AuthorizationError, type RequestAuthenticator } from './auth/access.ts';
 import type { PrototypeProfileDirectory, PrototypeRole } from './auth/prototypeProfiles.ts';
 import type { RecordPrincipal, RecordRepository } from './records/types.ts';
 import { createV1Api } from './routes/v1/api.ts';
-import { createRecordToolGateway, loadWorkflowRuleFiles } from './tools/records.ts';
 import { createMemoryOfficerDirectory, type OfficerDirectory } from './admin/officers.ts';
 
 export interface RuntimeConfig {
@@ -45,7 +40,6 @@ export interface RuntimeConfig {
   readonly authenticateRecordRequest?: RequestAuthenticator;
   readonly now?: () => string;
   readonly recordRateLimit?: number;
-  readonly liveToolExecutorFactory?: (context: LiveSessionContext) => LiveToolExecutor;
   readonly officerDirectory?: OfficerDirectory;
   readonly prototypeProfiles?: PrototypeProfileDirectory;
 }
@@ -62,7 +56,6 @@ export function createApp(config: RuntimeConfig) {
   const authenticateRecordRequest = config.authenticateRecordRequest
     ?? (async () => { throw new AuthenticationError(); });
   const now = config.now ?? (() => new Date().toISOString());
-  const liveToolExecutorFactory = config.liveToolExecutorFactory;
 
   app.get('/api/health', (context) => context.json({ ok: true, service: 'mlc-voice' }));
 
@@ -123,15 +116,9 @@ export function createApp(config: RuntimeConfig) {
   app.get('/api/live', upgradeWebSocket(context => {
     const actor = context.var['actor'] as RecordPrincipal | undefined;
     const clinicalRole = config.clinicalRole ?? (actor?.role === 'doctor' ? 'medical-officer' : actor?.role === 'asha' ? 'asha' : undefined);
-    const factory = actor && clinicalRole && recordRepository ? (live:LiveSessionContext) => createRecordToolGateway({
-      repository:recordRepository,principal:actor,transcript:live.transcript,now,audit:async()=>undefined,
-      workflowRules:new Map([...loadWorkflowRuleFiles()].filter(([kind])=>(kind==='antenatal')===(clinicalRole==='asha'))),
-    }) : liveToolExecutorFactory;
     return createGeminiLiveEvents({
       sessionSignal: config.liveSessionSignal?.(context.req.raw),
       ...(clinicalRole ? {clinicalRole} : {}),
-      textFirst: context.req.query('mode') === 'text',
-      ...(factory ? {toolExecutorFactory:factory} : {}),
     });
   }));
 

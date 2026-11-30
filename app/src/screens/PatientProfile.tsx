@@ -32,7 +32,7 @@ export function PatientProfile({id,revision,copy,onEdit}:{id:string;revision:num
     patient.ageYears===null||patient.ageYears===undefined?'—':`${patient.ageYears} ${copy['patientYears']}${patient.ageIsEstimate?' · '+(copy['estimated']??'estimated'):''}`;
   const source=patient.registration?.['source'];
   const tabs:[ProfileTab,string][]=[['information',copy['patientInformationTab']??'Patient information'],['medical',copy['patientMedicalTab']??'Medical background'],['cases',`${copy['patientCasesTab']??'Cases'} (${cases.length})`]];
-  return <article className="patient-profile">
+  return <article className="patient-profile" data-open-record={id} data-report-reference={patient.patientNumber}>
     <header className="patient-profile-page-head">
       <nav className="patient-profile-breadcrumb" aria-label={copy['breadcrumbLabel']??'Breadcrumb'}>
         <a href="#patients">{copy['dashboardNavPatients']}</a>
@@ -45,7 +45,7 @@ export function PatientProfile({id,revision,copy,onEdit}:{id:string;revision:num
     <header className="patient-profile-hero">
       <div className="patient-profile-person"><Avatar name={patient.displayName} profileImageUrl={patient.profileImageUrl}/><div><h2>{patient.displayName}</h2><p><span>{patient.patientNumber}</span><i aria-hidden="true"/> {copy['patientSex_'+patient.sex]??patient.sex}<i aria-hidden="true"/> {age}</p></div></div>
       <div className="patient-profile-actions">
-        <button className="patient-profile-edit" type="button" onClick={onEdit}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.8 3.7 16.3 7.2M4 16l3.2-.7 8.4-8.4a1.25 1.25 0 0 0 0-1.8l-.7-.7a1.25 1.25 0 0 0-1.8 0l-8.4 8.4L4 16Z"/></svg>{copy['editPatient']??'Edit patient'}</button>
+        <button className="patient-profile-edit" type="button" data-record-edit onClick={onEdit}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.8 3.7 16.3 7.2M4 16l3.2-.7 8.4-8.4a1.25 1.25 0 0 0 0-1.8l-.7-.7a1.25 1.25 0 0 0-1.8 0l-8.4 8.4L4 16Z"/></svg>{copy['editPatient']??'Edit patient'}</button>
         <a className="form-primary patient-profile-new-case" href={profile+'&panel=new-case'}><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>{copy['patientNewCase']??'New case'}</a>
       </div>
     </header>
@@ -76,7 +76,7 @@ export function PatientProfile({id,revision,copy,onEdit}:{id:string;revision:num
       {activeTab==='cases'&&<section className="patient-cases"><header><div><span>{copy['patientHistory']??'Clinical history'}</span><h2>{copy['dashboardNavCases']}</h2></div><strong className="patient-cases-count">{cases.length}</strong></header>
         {cases.length===0?<div className="patient-cases-empty"><strong>{copy['dashboardNoCases']}</strong><p>{copy['patientNoCasesHint']??'Start the first case or visit from this patient record.'}</p></div>:
         <div className="pd-scroll patient-case-table-wrap"><table className="pd-table patient-case-table"><thead><tr><th>{copy['dashboardCaseId']}</th><th>{copy['dashboardCaseType']}</th><th>{copy['formArrivalTime']}</th><th>{copy['responsibleOfficer']}</th><th>{copy['visitHistory']}</th><th>{copy['dashboardStatus']}</th></tr></thead><tbody>{cases.map(item=><tr key={item.id}>
-          <td data-label={copy['dashboardCaseId']}><a href={'#case-history?id='+item.id}>{item.mlcNumber}</a></td>
+          <td data-label={copy['dashboardCaseId']}><a data-record-name={patient.displayName} data-record-number={item.mlcNumber} href={'#case-history?id='+item.id}>{item.mlcNumber}</a></td>
           <td data-label={copy['dashboardCaseType']}>{copy['library_'+item.caseType]??item.caseType}</td>
           <td data-label={copy['formArrivalTime']}>{dateTimeFormat.format(new Date(item.visits?.[0]?.arrivedAt??item.createdAt))}</td>
           <td data-label={copy['responsibleOfficer']}>{item.officerName??'—'}</td>

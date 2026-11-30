@@ -1,4 +1,4 @@
-import { approvesBrief, reviewField } from './tools/briefReview.ts';
+import { approvesBrief, looksHindi, reviewField } from './tools/briefReview.ts';
 import { uniqueDateQuote } from './tools/clinicalTime.ts';
 import { numbersIn } from '../src/engine/evidence.ts';
 import { originalQuote } from './tools/voiceEvidence.ts';
@@ -31,6 +31,7 @@ const controlInstructions = [
 ].join('\n');
 
 /** Placed first so it outranks everything else: on a case form she asks only what the form needs. */
+const ENGLISH_RULE = 'Every value you enter into a form or record is written in clear, formal clinical English, even when the practitioner speaks Hindi or Hinglish: translate faithfully, keep names as said, and never add facts, numbers or details they did not say (for example "padosi ne lathi se maara" becomes "Alleged assault by a neighbour with a wooden stick (lathi)"). evidence_quote is always their exact original words. Speak to them in their own language.';
 const FORM_RULE = 'Most important rule: while a case or visit form is open, ask only about a value listed in the form\'s warnings or the next_question the form gives you (inspect_workspace_controls handoff, also returned with every capture). Asking about anything else, such as police intimation, consent or any optional detail, is a mistake. One question at a time, asked once.';
 
 /** Fields Antara may capture by voice. Optional police and evidence-item fields are left out unless a rule requires
@@ -145,7 +146,7 @@ export function buildLiveSetup(
           voice_config: { prebuilt_voice_config: { voice_name: 'Kore' } },
         },
       },
-      system_instruction: { parts: [{ text: FORM_RULE + '\n' + (clinicalRole==='asha'
+      system_instruction: { parts: [{ text: FORM_RULE + '\n' + ENGLISH_RULE + '\n' + (clinicalRole==='asha'
         ? 'You are Antara assisting an ASHA community health worker with her own village register. Record maternal visits, reported services, referrals and next contacts. Use the antenatal workflow. Listen to the summary first. Never diagnose or infer facts. Use get_workspace_context for the selected patient or visit. For a new visit, call open_new_case_form with case_type antenatal as soon as the patient is known, then use capture_draft_reading for each fact she has said so the visit form fills on screen, and capture each answer the moment she gives it. Never collect details in the background. Ask only for missing required details from get_case_gaps; never ask who recorded the visit or which facility it was. If she wants to move on, let her. When she says she is done with the call, save anything pending, say a one-line goodbye and call end_call. Open review when complete and wait for explicit submission. Use fictional patients only. Speak naturally in the worker’s language.'
         : LIVE_SYSTEM_INSTRUCTION.filter(line=>!line.startsWith('For ASHA')).join('\n')+(clinicalRole?' Address the user as the medical officer. Only their examined patients and assigned MLR cases are available.':'')) + '\n' + controlInstructions + '\nWorkflow field paths:\n' +
         workflows.map(([kind,rules]) => kind + ': ' + voiceFieldPaths(rules).join(', ')).join('\n') + '\nCurrent hospital date and local time: '
@@ -612,6 +613,8 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
                   }
                   // A number said for a text field ("Pulse 88") is entered as its text.
                   if(field?.type==='text' && typeof proposal['value']==='number')proposal={...proposal,value:String(proposal['value'])};
+                  if(field?.type==='text' && typeof proposal['value']==='string' && looksHindi(proposal['value']))
+                    return {ok:false,code:'ENGLISH_REQUIRED',output:{next_action:'Translate the value into clear, formal clinical English, faithful to what was said and adding nothing, then retry. Keep evidence_quote as the exact original words.'}};
                   let reading=field && reviewField(field,proposal,scoped,capturedAt);
                   // A bare clock ("5 a.m.") belongs to the one day already mentioned in this conversation, if exactly one was.
                   if(!reading && field?.type==='time' && call.args['date_quote']===undefined){
@@ -632,7 +635,7 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
                   const refusedPath=String(call.args['field_path']);
                   if(!reading && (captureRefusals.get(refusedPath)??0)>=2)return {ok:false,code:'SKIP_FIELD',output:{next_action:'Stop trying this field. If it is required, ask the practitioner for it in one short question; otherwise leave it and continue with the next item.'}};
                   if(!reading)captureRefusals.set(refusedPath,(captureRefusals.get(refusedPath)??0)+1);
-                  if(!reading)return {ok:false,code:'EVIDENCE_MISMATCH',output:{next_action:'Retry with the value in the practitioner\'s exact words (for example "80 by 120" not "80/120", "88" not "88/min") and evidence_quote as the exact contiguous words they said. For a time, also pass date_quote with the words for the day said earlier, such as "aaj". Wound rows use only the keys type, region, side, length_cm, width_cm, depth_cm, depth_desc, nature, weapon, age_desc. Do not ask the practitioner to repeat it.'}};
+                  if(!reading)return {ok:false,code:'EVIDENCE_MISMATCH',output:{next_action:'Retry: give the value in clear English faithful to what was said, with numbers exactly as said (for example "80 by 120", "88"), and evidence_quote as the exact contiguous original words. For a time, also pass date_quote with the words for the day said earlier, such as "aaj". Wound rows use only the keys type, region, side, length_cm, width_cm, depth_cm, depth_desc, nature, weapon, age_desc. Do not ask the practitioner to repeat it.'}};
                   // Facts the practitioner has just said belong to this visit unless marked otherwise: an omitted
                   // assessment_context counts as current only when the quote comes from their latest message.
                   const latestTurn=sessionTranscript.slice(sessionTranscript.lastIndexOf('\n')+1);

@@ -8,7 +8,7 @@ import { getWorkflowFieldGuidance } from '../records/fieldGuidance.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { followupEvidence, originalQuote, resolveTimeEvidence } from './voiceEvidence.ts';
 import { clinicalInstant } from './clinicalTime.ts';
-import { reviewField, statedAssaultSubtype, type ReviewedField } from './briefReview.ts';
+import { approvesBrief, reviewField, statedAssaultSubtype, type ReviewedField } from './briefReview.ts';
 
 import { canonicalize } from '../../src/engine/canonicalize.ts';
 import { evaluate, getPath, isFilled, type CaseData, type RuleFile } from '../../src/engine/rules.ts';
@@ -58,6 +58,10 @@ export function recordToolsFor(workflows: readonly string[]): readonly ToolSchem
     case_type:{type:'STRING',enum:workflows},
     field_path:{type:'STRING',description:'Optional exact workflow field path.'},
   },['case_type']),
+  declaration('register_patient', 'Register a new patient by voice. Use the full name, sex and age (or date of birth) exactly as the practitioner said them. First read them back in one short sentence and ask to confirm; call this only after the practitioner says yes. Opens the new patient on screen and returns a patient_ref for open_new_case_form.', {
+    full_name:{type:'STRING'}, sex:{type:'STRING',enum:['female','male','intersex']},
+    age_years:{type:'NUMBER'}, date_of_birth:{type:'STRING',description:'YYYY-MM-DD, only if a date of birth was said.'},
+  }, ['full_name','sex']),
   declaration('search_patients', 'Narrowly search the patient register after the doctor gives a specific name or hospital-number fragment.',
     { query: { type: 'STRING', description: 'Specific patient name or hospital-number fragment, 3 to 80 characters.' } }, ['query']),
   declaration('get_patient_summary', 'Get a minimum patient summary using an opaque reference returned by search_patients.',
@@ -449,6 +453,40 @@ export function createRecordToolGateway(options: GatewayOptions) {
         if(name==='save_reviewed_brief')return await saveBrief(args,executeOptions);
         if (brief && (name==='search_patients' || name==='get_patient_summary' ||
           ((name==='get_case' || name==='get_case_gaps' || name==='confirm_case_field') && brief.caseRef && cases.get(brief.caseRef)!==cases.get(String(args['case_ref'])))))brief=undefined;
+        if (name === 'register_patient') {
+          if (!exactKeys(args, ['full_name','sex','age_years','date_of_birth'])) return finish(name, args, 'denied', 'INVALID_TOOL_ARGUMENTS', null);
+          const transcript = options.transcript();
+          const fullName = typeof args['full_name'] === 'string' ? args['full_name'].trim() : '';
+          const sex = args['sex'];
+          const age = args['age_years'];
+          const dob = args['date_of_birth'];
+          const stated = fullName.length >= 2 && fullName.length <= 200 && /^[\p{L} .'-]+$/u.test(fullName) ? originalQuote(transcript, fullName) : null;
+          if (!stated) return finish(name, args, 'denied', 'PATIENT_UNCLEAR', null, { next_action: 'Use the full name exactly as the practitioner said it. If no full name was said, ask for it.' });
+          if (sex !== 'female' && sex !== 'male' && sex !== 'intersex') return finish(name, args, 'denied', 'SEX_REQUIRED', null, { next_action: 'Ask only for the patient\'s sex.' });
+          const validAge = typeof age === 'number' && Number.isInteger(age) && age >= 0 && age <= 130 && numbersIn(transcript).includes(age);
+          const validDob = typeof dob === 'string' && /^\d{4}-\d\d-\d\d$/.test(dob) && Number.isFinite(Date.parse(dob)) && Date.parse(dob) <= Date.now();
+          if (!validAge && !validDob) return finish(name, args, 'denied', 'AGE_REQUIRED', null, { next_action: 'Ask only for the age or date of birth, then retry with the number as said.' });
+          const lastReply = transcript.trim().split('\n').at(-1) ?? '';
+          if (!approvesBrief(lastReply)) return finish(name, args, 'denied', 'CONFIRM_IDENTITY', null, { next_action: 'Read back the full name, sex and age in one short sentence and ask the practitioner to confirm. Call register_patient again only after they say yes.' });
+          const existing = (await options.repository.searchPatientPage(options.principal, stated, null)).items.filter(p => p.displayName.toLowerCase() === stated.toLowerCase());
+          if (existing.length) {
+            const ref = `patient-${++patientSequence}`;
+            patients.set(ref, existing[0]!.id);
+            return finish(name, args, 'denied', 'PATIENT_MATCH_EXISTS', null, { patient_ref: ref, next_action: 'A patient with this name is already registered. Ask whether it is the same person; if yes, use this patient_ref with open_new_case_form instead of registering again.' });
+          }
+          const created = await options.repository.createPatientIdempotent(options.principal, {
+            displayName: stated, profileImageUrl: null, dateOfBirth: validDob ? dob as string : null,
+            sex, ...(validAge ? { ageYears: age as number, ageIsEstimate: true } : {}),
+            phone: null, address: null, identificationMarks: [], alerts: [], registration: {},
+            background: { pastIllness: null, medications: null, allergies: null },
+          }, randomUUID());
+          const ref = `patient-${++patientSequence}`;
+          patients.set(ref, created.patient.id);
+          return finish(name, args, 'allowed', 'PATIENT_REGISTERED', null, {
+            patient_ref: ref, patient_number: created.patient.patientNumber,
+            next_action: 'Say in one line that the patient is registered, then ask whether to start a case and which type. Do not ask about the incident yet.',
+          }, { patientId: created.patient.id });
+        }
         if (name === 'search_patients') {
           if (!exactKeys(args, ['query']) || typeof args['query'] !== 'string') return finish(name, args, 'denied', 'INVALID_SEARCH', null);
           const query = args['query'].trim();
@@ -608,17 +646,18 @@ export function createRecordToolGateway(options: GatewayOptions) {
             return finish(name, args, 'denied', 'CONFIRMATION_REQUIRED', null);
           }
           const resolved = await caseForRef(args['case_ref']);
-          if (!resolved) return finish(name, args, 'denied', 'INVALID_REFERENCE', null);
+          if (!resolved) return finish(name, args, 'denied', 'INVALID_REFERENCE', null, { next_action: 'Call get_workspace_context to get the case_ref of the case on screen, then retry generate_fixed_report with it.' });
           const quote = args['evidence_quote'];
-          if (typeof quote !== 'string' || quote.length < 2 || !options.transcript().slice(lastBriefSave.get(resolved.caseId)??0).includes(quote)) {
-            return finish(name, args, 'denied', 'VALIDATION_FAILED', resolved.caseId);
+          // The practitioner's own request to finalise, matched word by word (capitals and punctuation may differ).
+          if (typeof quote !== 'string' || quote.length < 2 || !originalQuote(options.transcript().slice(lastBriefSave.get(resolved.caseId)??0), quote)) {
+            return finish(name, args, 'denied', 'VALIDATION_FAILED', resolved.caseId, { next_action: 'Retry with evidence_quote set to the exact words the practitioner used to ask for finalising, such as "report finalise karo". If they have not asked yet, ask whether to finalise.' });
           }
           const rules = options.workflowRules.get(resolved.item.case.caseType);
           if (!rules) return finish(name, args, 'failed', 'RULES_UNAVAILABLE', resolved.caseId);
           const gaps = safeGaps(resolved.item.case.details as CaseData, rules, 'en');
           if (gaps.length > 0) return finish(name, args, 'denied', 'INCOMPLETE_CASE', resolved.caseId, { gaps });
           const report = await options.repository.finaliseReport(options.principal, resolved.caseId, options.now(), executeOptions.signal);
-          return finish(name, args, 'allowed', 'REPORT_READY', resolved.caseId, { report_html: report.html });
+          return finish(name, args, 'allowed', 'REPORT_READY', resolved.caseId, { report_html: report.html }, { reportCaseId: resolved.caseId });
         }
         return finish(name, args, 'denied', 'UNKNOWN_TOOL', null);
       } catch (error) {

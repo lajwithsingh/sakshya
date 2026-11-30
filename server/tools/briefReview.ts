@@ -48,17 +48,53 @@ export function reviewField(field:FormField, proposal:Record<string,unknown>, tr
   if(field.type==='text' && typeof value==='string'){
     const spokenForms=[value,value.replace(/\s*\/\s*/g,' by '),value.replace(/\s*\/\s*/g,' over ')];
     const stated=spokenForms.map(form=>originalQuote(quote,form)).find(Boolean)??null;
-    if(field.supplemental && !stated && quote!==value.trim())return null;
+    // A translation ("brother" for "bhai") is not evidence; keep the practitioner's own short words instead.
+    if(field.supplemental && !stated && quote!==value.trim() && quote.trim().split(/\s+/u).length>12)return null;
     value=stated??quote;
   }
   if(!validFormValue(field,value))return null;
   if(field.type==='number' && !numbersIn(quote).includes(Number(value)))return null;
-  if(field.path==='wounds' && Array.isArray(value) && !value.every(row=>
-    Object.entries(row).every(([key,v])=>{
-      if(v==null)return true;
-      if(['weapon','depth_desc','age_desc'].includes(key))return typeof v==='string' && !!originalQuote(quote,v);
-      if(key.endsWith('_cm') && !/(?:\b(?:cm|mm)\b|centimet|millimet|सेंटीमीटर|मिलीमीटर)/iu.test(quote))return false;
-      return quoteSupportsValue(key,v,quote);
-    })))return null;
+  // Each wound row must be supported by one sentence of the quote (or the whole quote), so a multi-wound
+  // summary such as "Pehli, left forearm …. Doosri, right thigh …" supports each row on its own.
+  const supportsCell=(key:string,v:unknown,text:string)=>{
+    if(v==null)return true;
+    // Injury type and site must echo the practitioner's words (a shared word stem such as "lacer" or "thigh");
+    // skipped for Devanagari sentences, where English stems cannot be compared.
+    if((key==='type'||key==='region') && typeof v==='string' && !/[ऀ-ॿ]/u.test(text)){
+      const stems=v.toLowerCase().split(/[^a-z]+/).filter(word=>word.length>=4).map(word=>word.slice(0,5));
+      return stems.length===0 || stems.some(stem=>text.toLowerCase().includes(stem));
+    }
+    if(['weapon','depth_desc','age_desc'].includes(key))return typeof v==='string' && !!originalQuote(text,v);
+    if(key.endsWith('_cm') && !/(?:\b(?:cm|mm)\b|centimet|millimet|सेंटीमीटर|मिलीमीटर)/iu.test(text))return false;
+    return quoteSupportsValue(key,v,text);
+  };
+  const split=(text:string)=>text.split(/(?<=[.;!?।])\s+|\n+/u).map(part=>part.trim()).filter(Boolean);
+  // The quoted words first; for wound rows, any sentence the practitioner said in this record may support a row.
+  const sentences=[quote,...split(quote),...(field.path==='wounds'?split(transcript):[])];
+  const support:string[]=[];
+  if(field.path==='wounds' && Array.isArray(value)){
+    // Keep each row's details that one sentence supports and drop details that were never said (for example an
+    // invented "nature"); a row still needs its injury type and site.
+    const kept:Record<string,unknown>[]=[];
+    for(const row of value){
+      if(!row || typeof row!=='object' || Array.isArray(row))return null;
+      let best:Record<string,unknown>|null=null;
+      let bestText='';
+      for(const text of sentences){
+        // Side and measurements must match what was said; only narrative extras may be dropped.
+        const entries=Object.entries(row as Record<string,unknown>);
+        if(entries.some(([key,v])=>['side','length_cm','width_cm','depth_cm'].includes(key) && !supportsCell(key,v,text)))continue;
+        const cells=Object.fromEntries(entries.filter(([key,v])=>supportsCell(key,v,text)));
+        if(typeof cells['type']==='string' && cells['type'].trim() && typeof cells['region']==='string' && cells['region'].trim()
+          && (!best || Object.keys(cells).length>Object.keys(best).length)){best=cells;bestText=text;}
+      }
+      if(!best)return null;
+      kept.push(best);
+      if(!support.includes(bestText))support.push(bestText);
+    }
+    value=kept;
+    // The saved evidence is exactly the sentences that support the rows.
+    return {path:field.path,value,quote:support.length===1?support[0]!:support.join(' … ')};
+  }
   return {path:field.path,value,quote};
 }

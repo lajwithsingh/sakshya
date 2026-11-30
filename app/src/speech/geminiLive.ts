@@ -400,7 +400,9 @@ export async function startGeminiLive(
       return;
     }
     if (event.type === 'output_transcript' && typeof event.text === 'string') {
-      options.onAssistantTranscript?.(event.text);
+      // The model sometimes transcribes silence as markers such as "<no speech>{pause}"; never show them.
+      const spoken=event.text.replace(/<s*no[ _-]?speechs*>|{s*pauses*}|[s*(?:silence|pause)s*]/gi,'').trim();
+      if(spoken)options.onAssistantTranscript?.(spoken);
       return;
     }
     if (event.type === 'audio' && typeof event.data === 'string') {

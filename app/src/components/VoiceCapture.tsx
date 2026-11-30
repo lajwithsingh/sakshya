@@ -2,7 +2,9 @@ import {useLayoutEffect,useRef,useState,useSyncExternalStore} from 'react';
 import type {FormField} from '../../../server/records/formFields.ts';
 
 export type CaptureItem={path:string;label:string;value:string;quote:string;order:number;state:'Saved'|'In draft'|'Needs clarification'|'Corrected in draft'};
-export type CaptureSummary={scope:string;patient:string;visit:string;items:CaptureItem[];question:string;nextPath:string;mode:'draft'|'record'};
+export type CaptureSummary={scope:string;patient:string;visit:string;items:CaptureItem[];question:string;nextPath:string;mode:'draft'|'record';
+  /** Valid but unlikely values on the form, the same ones shown as amber notes. */
+  warnings?:{path:string;label:string;message:string}[]};
 const selector='[data-voice-capture]';
 const changed='antara-capture-changed';
 

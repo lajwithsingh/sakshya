@@ -57,7 +57,7 @@ export function resolveTimeEvidence(narration: string, proposed: unknown, datePa
   if (datePart !== undefined && !dateQuote) return null;
   // "aaj subah 4:30 a.m." sent as the date with "4:30 a.m." as the clock: use the full phrase once.
   let clockQuote = quote;
-  if (quote && dateQuote && dateQuote !== quote && dateQuote.includes(quote)) { clockQuote = dateQuote; dateQuote = undefined; }
+  if (quote && dateQuote && dateQuote.includes(quote)) { clockQuote = dateQuote; dateQuote = undefined; }
   const requested = clinicalInstant(value,now) ?? (dateQuote && typeof value === 'string' ? clinicalInstant(dateQuote + ' ' + value,now) : null);
   if (!requested) return null;
   if (clockQuote) {

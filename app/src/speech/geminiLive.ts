@@ -135,8 +135,6 @@ export interface StartGeminiLiveOptions {
   readonly onIdleCheck?: () => void;
   readonly onState: (state: GeminiLiveState) => void;
   readonly onError: (code: string) => void;
-  /** Antara asked to end the call; fired once her goodbye has finished playing. */
-  readonly onEndRequested?: () => void;
 }
 
 interface BrowserLiveEvent {
@@ -241,11 +239,6 @@ class LiveAudioPlayer {
     source.start(startAt);
   }
 
-  /** Milliseconds of queued speech still to play. */
-  remaining(): number {
-    return Math.max(0, (this.nextStart - this.context.currentTime) * 1000);
-  }
-
   interrupt(): void {
     for (const source of this.active) {
       try {
@@ -339,8 +332,6 @@ export async function startGeminiLive(
   const useControl=createWorkspaceControls();
   let ready = false;
   let responseAudioStarted = false;
-  let lastAudioAt = 0;
-  let endRequested = false;
   let closedByClient = false;
   let reportedError = false;
   let cleanedUp = false;
@@ -368,20 +359,6 @@ export async function startGeminiLive(
       socket.send(JSON.stringify({type:'control_reply',id:event.id,result}));
       return;
     }
-    if (event.type === 'end_call') {
-      // Let the goodbye finish: wait until queued speech has played and no new audio has arrived for a moment.
-      if (endRequested) return;
-      endRequested = true;
-      const startedAt = Date.now();
-      const check = (): void => {
-        if (closedByClient || cleanedUp) return;
-        const settled = player.remaining() === 0 && Date.now() - lastAudioAt > 1200;
-        if (settled || Date.now() - startedAt > 10_000) options.onEndRequested?.();
-        else setTimeout(check, 250);
-      };
-      setTimeout(check, 400);
-      return;
-    }
     if (event.type==='reply_check') { options.onReplyCheck?.(); return; }
     if (event.type==='caption_final' && typeof event.text==='string') { options.onCaptionFinal?.(event.text); return; }
     if (event.type === 'caption' && typeof event.text==='string') { options.onCaption?.(event.text); return; }
@@ -400,13 +377,10 @@ export async function startGeminiLive(
       return;
     }
     if (event.type === 'output_transcript' && typeof event.text === 'string') {
-      // The model sometimes transcribes silence as markers such as "<no speech>{pause}"; never show them.
-      const spoken=event.text.replace(/<s*no[ _-]?speechs*>|{s*pauses*}|[s*(?:silence|pause)s*]/gi,'').trim();
-      if(spoken)options.onAssistantTranscript?.(spoken);
+      options.onAssistantTranscript?.(event.text);
       return;
     }
     if (event.type === 'audio' && typeof event.data === 'string') {
-      lastAudioAt = Date.now();
       options.onState('processing');
       player.play(event.data);
       if (!responseAudioStarted) options.onReplyStart?.();

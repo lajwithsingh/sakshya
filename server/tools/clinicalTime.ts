@@ -81,18 +81,9 @@ export function clinicalInstant(value: unknown, referenceTime: string): string |
   const day = localDay(dates[0]![0], referenceTime);
   if (!day) return null;
   const clockText = text.replace(datePattern,' ').replace(/\b(?:at|on|the|that|in|ist|ko)\b|को|[,.;]/gu,' ').trim();
-  let parts: RegExpExecArray | RegExpMatchArray | null = /^(?:(morning|afternoon|evening|night)\s+)?(\d{1,2})(?::(\d\d)(?::(\d\d))?)?\s*(am|pm|morning|afternoon|evening|night)?$/.exec(clockText.replace(/\s+/g,' '));
-  // Spoken quotes carry extra words ("4:30 am ko aaya"). Accept exactly one explicit clock (with minutes or am/pm/period).
-  if (!parts) {
-    const found = [...clockText.matchAll(/(?:\b(morning|afternoon|evening|night)\s+)?\b(\d{1,2})(?::(\d\d)(?::(\d\d))?)?\s*(am|pm|morning|afternoon|evening|night)?\b/g)]
-      .filter(m => m[3] !== undefined || m[1] !== undefined || m[5] !== undefined);
-    if (found.length === 1) parts = found[0]!;
-  }
-  if (!parts) return null;
-  // "subah 4:30 am" agrees; "shaam 4 am" contradicts.
-  const late = (p: string) => ['pm','afternoon','evening','night'].includes(p);
-  if (parts[1] && parts[5] && late(parts[1]) !== late(parts[5])) return null;
-  const period = parts[5] === 'am' || parts[5] === 'pm' ? parts[5] : parts[1] ?? parts[5];
+  const parts = /^(?:(morning|afternoon|evening|night)\s+)?(\d{1,2})(?::(\d\d)(?::(\d\d))?)?\s*(am|pm|morning|afternoon|evening|night)?$/.exec(clockText.replace(/\s+/g,' '));
+  if (!parts || (parts[1] && parts[5])) return null;
+  const period = parts[1] ?? parts[5];
   let hour = Number(parts[2]);
   if (period) {
     if (hour < 1 || hour > 12) return null;

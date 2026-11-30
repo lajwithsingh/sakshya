@@ -8,7 +8,7 @@ import { getWorkflowFieldGuidance } from '../records/fieldGuidance.ts';
 import { createHash, randomUUID } from 'node:crypto';
 import { followupEvidence, originalQuote, resolveTimeEvidence } from './voiceEvidence.ts';
 import { clinicalInstant } from './clinicalTime.ts';
-import { approvesBrief, reviewField, statedAssaultSubtype, type ReviewedField } from './briefReview.ts';
+import { reviewField, statedAssaultSubtype, type ReviewedField } from './briefReview.ts';
 
 import { canonicalize } from '../../src/engine/canonicalize.ts';
 import { evaluate, getPath, isFilled, type CaseData, type RuleFile } from '../../src/engine/rules.ts';
@@ -58,10 +58,6 @@ export function recordToolsFor(workflows: readonly string[]): readonly ToolSchem
     case_type:{type:'STRING',enum:workflows},
     field_path:{type:'STRING',description:'Optional exact workflow field path.'},
   },['case_type']),
-  declaration('register_patient', 'Register a new patient by voice. Use the full name, sex and age (or date of birth) exactly as the practitioner said them. First read them back in one short sentence and ask to confirm; call this only after the practitioner says yes. Opens the new patient on screen and returns a patient_ref for open_new_case_form.', {
-    full_name:{type:'STRING'}, sex:{type:'STRING',enum:['female','male','intersex']},
-    age_years:{type:'NUMBER'}, date_of_birth:{type:'STRING',description:'YYYY-MM-DD, only if a date of birth was said.'},
-  }, ['full_name','sex']),
   declaration('search_patients', 'Narrowly search the patient register after the doctor gives a specific name or hospital-number fragment.',
     { query: { type: 'STRING', description: 'Specific patient name or hospital-number fragment, 3 to 80 characters.' } }, ['query']),
   declaration('get_patient_summary', 'Get a minimum patient summary using an opaque reference returned by search_patients.',
@@ -91,7 +87,7 @@ export function recordToolsFor(workflows: readonly string[]): readonly ToolSchem
     date_quote: { type: 'STRING', description: 'Optional separate original date phrase when the clock and date came from different parts of the brief.' },
     idempotency_key: { type: 'STRING' },
   }, ['case_ref', 'field_path', 'value', 'evidence_quote']),
-  declaration('prepare_case_brief', 'Prepare the summary for saving, BEFORE speaking. Read-only: follow it immediately with save_reviewed_brief, which opens the case on screen. Supply either an existing case_ref or opening for a new encounter. Only include original officer evidence. Include every supported fact in fields; do not ask questions yet.', {
+  declaration('prepare_case_brief', 'Stage all facts from the opening narrative BEFORE speaking the first readback. Read-only. Supply either an existing case_ref or opening for a new encounter. Only include original officer evidence. Include every supported fact in fields; do not ask questions yet.', {
     case_ref:{type:'STRING'},
     opening:{type:'OBJECT',properties:{
       patient_ref:{type:'STRING'},new_patient_name:{type:'STRING'},case_type:{type:'STRING',enum:workflows},
@@ -111,7 +107,7 @@ export function recordToolsFor(workflows: readonly string[]): readonly ToolSchem
 export const recordToolDeclarations = recordToolsFor(clinicalWorkflows);
 export const controlDeclarations = [
   declaration('reveal_captured_field','Open the section containing a captured field or the next outstanding question in the inspected record.',{scope:{type:'STRING'},field_path:{type:'STRING'}},['scope','field_path']),
-  declaration('capture_draft_reading','Enter a dictated reading in the currently inspected case or visit draft, even on another tab. Supply original practitioner words supporting this field. This never submits the form. For wounds, value is an array of rows using only these keys: type, region, side, length_cm, width_cm, depth_cm (number), depth_desc (words such as "muscle deep"), nature, weapon, age_desc.',{
+  declaration('capture_draft_reading','Enter a dictated reading in the currently inspected case or visit draft, even on another tab. Supply original practitioner words supporting this field. This never submits the form.',{
     scope:{type:'STRING'},case_type:{type:'STRING'},field_path:{type:'STRING'},assessment_context:assessmentContext,value:{description:'Structured value in the form field type.'},evidence_quote:{type:'STRING'},date_quote:{type:'STRING'},
   },['scope','case_type','field_path','value','evidence_quote']),
   declaration('inspect_workspace_controls','List visible page buttons, fields, choices and row labels. Reinspect after navigation or activation. Pass next_offset for later controls.',{offset:{type:'INTEGER'}},[]),
@@ -120,13 +116,6 @@ export const controlDeclarations = [
 ];
 
 export const workspaceContextDeclaration = declaration('get_workspace_context', 'Read the current dashboard view, visible results, selection and filters. Use for any question about this screen, even after navigation.', {}, []);
-export const newCaseFormDeclaration = declaration('open_new_case_form',
-  'Open the New case form on screen for this patient and case type, so the practitioner watches the case fill in. Call it as soon as the patient and case type are known, before asking any other question. Then inspect_workspace_controls and capture every fact already said with capture_draft_reading.',{
-  patient_ref:{type:'STRING',description:'patient_ref from get_workspace_context or search_patients.'},
-  case_type:{type:'STRING',enum:[...clinicalWorkflows]},
-},['patient_ref','case_type']);
-export const endCallDeclaration = declaration('end_call',
-  'End the voice call. Use only after the practitioner clearly says they are finished or asks to end the call, and only after you have saved anything pending and said a one-line goodbye.',{},[]);
 export const clinicalDestinations = ['assistant','forms','patients','case-history','reports'];
 export const clinicalViewDeclaration = declaration('open_workspace_view','Open a page within this practitioner’s workspace.',{
   view:{type:'STRING',enum:clinicalDestinations},
@@ -271,7 +260,7 @@ export function createRecordToolGateway(options: GatewayOptions) {
     if(!opening && !resolved)return finish(name,args,'denied','INVALID_REFERENCE',null);
     if(resolved && ['closed','finalised'].includes(resolved.item.case.status))return finish(name,args,'denied','CASE_FINALISED',resolved.caseId);
     const kind=opening?.['case_type']??resolved?.item.case.caseType;
-    if(!isWorkflow(kind))return finish(name,args,'denied','CASE_TYPE_REQUIRED',null,{next_action:'Ask only which case type this is (assault, road traffic, poisoning, burns or sexual violence), then retry.'});
+    if(!isWorkflow(kind))return finish(name,args,'denied','CASE_TYPE_REQUIRED',null);
     const rules=options.workflowRules.get(kind);
     if(!rules)return finish(name,args,'failed','RULES_UNAVAILABLE',null);
     const history=options.transcript();
@@ -282,16 +271,16 @@ export function createRecordToolGateway(options: GatewayOptions) {
     const transcript=history.slice(evidenceFrom);
     if(opening && (!exactKeys(opening,['case_type','patient_ref','new_patient_name','arrived_at','date_quote','evidence_quote']) ||
       !resolveTimeEvidence(transcript,opening['evidence_quote'],opening['date_quote'],opening['arrived_at'],options.now())))
-      return finish(name,args,'denied','ARRIVAL_EVIDENCE_UNCLEAR',null,{next_action:'Retry once with evidence_quote set to the exact words where the arrival time was said and date_quote for the day. If the summary has no arrival time, ask only when the patient arrived, then retry.'});
+      return finish(name,args,'denied','ARRIVAL_EVIDENCE_UNCLEAR',null);
     if(opening && (Boolean(opening['new_patient_name'])===Boolean(opening['patient_ref']) ||
       (opening['patient_ref'] && !patients.has(String(opening['patient_ref'])))))
-      return finish(name,args,'denied','PATIENT_UNCLEAR',null,{next_action:'Get the patient_ref without asking the practitioner: call get_workspace_context for the patient selected on screen, or search_patients with the spoken name. Then retry prepare_case_brief with that patient_ref. Ask only if several patients match.'});
+      return finish(name,args,'denied','PATIENT_UNCLEAR',null);
     if(opening?.['new_patient_name']){
       const alias=opening['new_patient_name'];
       if(typeof alias!=='string' || alias.length<2 || alias.length>100 || (alias!=='Unidentified' && !transcript.toLowerCase().includes(alias.toLowerCase())))
-        return finish(name,args,'denied','PATIENT_UNCLEAR',null,{next_action:'Use the patient name exactly as spoken, or get the patient_ref from get_workspace_context or search_patients, then retry prepare_case_brief.'});
+        return finish(name,args,'denied','PATIENT_UNCLEAR',null);
       if(alias!=='Unidentified' && (await options.repository.searchPatientPage(options.principal,alias,null)).items.some(p=>p.displayName.toLowerCase()===alias.toLowerCase()))
-        return finish(name,args,'denied','PATIENT_MATCH_EXISTS',null,{next_action:'This patient is already registered. Call get_workspace_context or search_patients with the name, then retry prepare_case_brief with patient_ref instead of new_patient_name. Ask only if several patients match.'});
+        return finish(name,args,'denied','PATIENT_MATCH_EXISTS',null);
     }
     const form=getFormFields(rules);
     const supported = new Map<string,ReviewedField>(pending?.fields.map(field=>[field.path,field]));
@@ -425,7 +414,6 @@ export function createRecordToolGateway(options: GatewayOptions) {
 
   const gateway = {
     discardBrief(){brief=undefined;},
-    patientIdFor(ref:string){return patients.get(ref);},
     async bindPatientProfile(id:string):Promise<Record<string,unknown>> {
       const profile = await options.repository.getPatient(options.principal,id).catch((error:unknown)=>{
         if(error instanceof Error && error.name==='AccessDeniedError')return null;
@@ -453,40 +441,6 @@ export function createRecordToolGateway(options: GatewayOptions) {
         if(name==='save_reviewed_brief')return await saveBrief(args,executeOptions);
         if (brief && (name==='search_patients' || name==='get_patient_summary' ||
           ((name==='get_case' || name==='get_case_gaps' || name==='confirm_case_field') && brief.caseRef && cases.get(brief.caseRef)!==cases.get(String(args['case_ref'])))))brief=undefined;
-        if (name === 'register_patient') {
-          if (!exactKeys(args, ['full_name','sex','age_years','date_of_birth'])) return finish(name, args, 'denied', 'INVALID_TOOL_ARGUMENTS', null);
-          const transcript = options.transcript();
-          const fullName = typeof args['full_name'] === 'string' ? args['full_name'].trim() : '';
-          const sex = args['sex'];
-          const age = args['age_years'];
-          const dob = args['date_of_birth'];
-          const stated = fullName.length >= 2 && fullName.length <= 200 && /^[\p{L} .'-]+$/u.test(fullName) ? originalQuote(transcript, fullName) : null;
-          if (!stated) return finish(name, args, 'denied', 'PATIENT_UNCLEAR', null, { next_action: 'Use the full name exactly as the practitioner said it. If no full name was said, ask for it.' });
-          if (sex !== 'female' && sex !== 'male' && sex !== 'intersex') return finish(name, args, 'denied', 'SEX_REQUIRED', null, { next_action: 'Ask only for the patient\'s sex.' });
-          const validAge = typeof age === 'number' && Number.isInteger(age) && age >= 0 && age <= 130 && numbersIn(transcript).includes(age);
-          const validDob = typeof dob === 'string' && /^\d{4}-\d\d-\d\d$/.test(dob) && Number.isFinite(Date.parse(dob)) && Date.parse(dob) <= Date.now();
-          if (!validAge && !validDob) return finish(name, args, 'denied', 'AGE_REQUIRED', null, { next_action: 'Ask only for the age or date of birth, then retry with the number as said.' });
-          const lastReply = transcript.trim().split('\n').at(-1) ?? '';
-          if (!approvesBrief(lastReply)) return finish(name, args, 'denied', 'CONFIRM_IDENTITY', null, { next_action: 'Read back the full name, sex and age in one short sentence and ask the practitioner to confirm. Call register_patient again only after they say yes.' });
-          const existing = (await options.repository.searchPatientPage(options.principal, stated, null)).items.filter(p => p.displayName.toLowerCase() === stated.toLowerCase());
-          if (existing.length) {
-            const ref = `patient-${++patientSequence}`;
-            patients.set(ref, existing[0]!.id);
-            return finish(name, args, 'denied', 'PATIENT_MATCH_EXISTS', null, { patient_ref: ref, next_action: 'A patient with this name is already registered. Ask whether it is the same person; if yes, use this patient_ref with open_new_case_form instead of registering again.' });
-          }
-          const created = await options.repository.createPatientIdempotent(options.principal, {
-            displayName: stated, profileImageUrl: null, dateOfBirth: validDob ? dob as string : null,
-            sex, ...(validAge ? { ageYears: age as number, ageIsEstimate: true } : {}),
-            phone: null, address: null, identificationMarks: [], alerts: [], registration: {},
-            background: { pastIllness: null, medications: null, allergies: null },
-          }, randomUUID());
-          const ref = `patient-${++patientSequence}`;
-          patients.set(ref, created.patient.id);
-          return finish(name, args, 'allowed', 'PATIENT_REGISTERED', null, {
-            patient_ref: ref, patient_number: created.patient.patientNumber,
-            next_action: 'Say in one line that the patient is registered, then ask whether to start a case and which type. Do not ask about the incident yet.',
-          }, { patientId: created.patient.id });
-        }
         if (name === 'search_patients') {
           if (!exactKeys(args, ['query']) || typeof args['query'] !== 'string') return finish(name, args, 'denied', 'INVALID_SEARCH', null);
           const query = args['query'].trim();
@@ -646,18 +600,17 @@ export function createRecordToolGateway(options: GatewayOptions) {
             return finish(name, args, 'denied', 'CONFIRMATION_REQUIRED', null);
           }
           const resolved = await caseForRef(args['case_ref']);
-          if (!resolved) return finish(name, args, 'denied', 'INVALID_REFERENCE', null, { next_action: 'Call get_workspace_context to get the case_ref of the case on screen, then retry generate_fixed_report with it.' });
+          if (!resolved) return finish(name, args, 'denied', 'INVALID_REFERENCE', null);
           const quote = args['evidence_quote'];
-          // The practitioner's own request to finalise, matched word by word (capitals and punctuation may differ).
-          if (typeof quote !== 'string' || quote.length < 2 || !originalQuote(options.transcript().slice(lastBriefSave.get(resolved.caseId)??0), quote)) {
-            return finish(name, args, 'denied', 'VALIDATION_FAILED', resolved.caseId, { next_action: 'Retry with evidence_quote set to the exact words the practitioner used to ask for finalising, such as "report finalise karo". If they have not asked yet, ask whether to finalise.' });
+          if (typeof quote !== 'string' || quote.length < 2 || !options.transcript().slice(lastBriefSave.get(resolved.caseId)??0).includes(quote)) {
+            return finish(name, args, 'denied', 'VALIDATION_FAILED', resolved.caseId);
           }
           const rules = options.workflowRules.get(resolved.item.case.caseType);
           if (!rules) return finish(name, args, 'failed', 'RULES_UNAVAILABLE', resolved.caseId);
           const gaps = safeGaps(resolved.item.case.details as CaseData, rules, 'en');
           if (gaps.length > 0) return finish(name, args, 'denied', 'INCOMPLETE_CASE', resolved.caseId, { gaps });
           const report = await options.repository.finaliseReport(options.principal, resolved.caseId, options.now(), executeOptions.signal);
-          return finish(name, args, 'allowed', 'REPORT_READY', resolved.caseId, { report_html: report.html }, { reportCaseId: resolved.caseId });
+          return finish(name, args, 'allowed', 'REPORT_READY', resolved.caseId, { report_html: report.html });
         }
         return finish(name, args, 'denied', 'UNKNOWN_TOOL', null);
       } catch (error) {

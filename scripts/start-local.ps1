@@ -71,17 +71,9 @@ if (-not (Test-Path (Join-Path $root 'node_modules'))) {
 }
 
 # 2. Docker Desktop
-# In Windows PowerShell 5.1 a native command's error output becomes a terminating error under
-# ErrorActionPreference 'Stop', so the check runs with 'Continue' and reads the exit code instead.
-function Test-DockerEngine {
-  $previous = $ErrorActionPreference
-  $ErrorActionPreference = 'Continue'
-  try { docker info --format '{{.ServerVersion}}' *> $null; return $LASTEXITCODE -eq 0 }
-  catch { return $false }
-  finally { $ErrorActionPreference = $previous }
-}
 Write-Step 'Checking Docker Desktop'
-if (-not (Test-DockerEngine)) {
+docker info --format '{{.ServerVersion}}' *> $null
+if ($LASTEXITCODE -ne 0) {
   $candidates = @(
     (Join-Path $env:LOCALAPPDATA 'Programs\DockerDesktop\Docker Desktop.exe'),
     (Join-Path $env:ProgramFiles 'Docker\Docker\Docker Desktop.exe')
@@ -90,12 +82,12 @@ if (-not (Test-DockerEngine)) {
   if (-not $dockerApp) { throw 'Docker Desktop is not running and was not found. Install or start it, then run this again.' }
   Write-Host '    starting Docker Desktop…'
   Start-Process -FilePath $dockerApp
-  $deadline = (Get-Date).AddMinutes(5)
+  $deadline = (Get-Date).AddMinutes(3)
   do {
     Start-Sleep -Seconds 3
-    $ready = Test-DockerEngine
-  } until ($ready -or (Get-Date) -gt $deadline)
-  if (-not $ready) { throw 'Docker Desktop did not start within 5 minutes.' }
+    docker info --format '{{.ServerVersion}}' *> $null
+  } until ($LASTEXITCODE -eq 0 -or (Get-Date) -gt $deadline)
+  if ($LASTEXITCODE -ne 0) { throw 'Docker Desktop did not start within 3 minutes.' }
 }
 Write-Host '    Docker engine is ready'
 

@@ -53,8 +53,6 @@ export function readWorkspaceContext(raw: unknown): WorkspaceContext | null {
     ctx.profile = 'patient';
     if(typeof input['patientId']==='string' && /^[a-f0-9-]{36}$/i.test(input['patientId']))ctx.patientId=input['patientId'];
   }
-  // A patient selected on another screen (new-case or edit-patient form) lets Antara reference that patient too.
-  if (!ctx.patientId && typeof input['patientId']==='string' && /^[a-f0-9-]{36}$/i.test(input['patientId'])) ctx.patientId=input['patientId'];
   if (ctx.view === 'medical-officers' && input['profile'] === 'officer') ctx.profile = 'officer';
   if (ctx.view === 'chats') ctx.selectedChat = input['selectedChat'] === true;
   if (Array.isArray(input['rows'])) ctx.rows = input['rows'].filter((i): i is number => Number.isInteger(i) && i >= 0 && i < 50).slice(0,50);

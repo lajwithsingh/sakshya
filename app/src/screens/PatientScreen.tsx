@@ -298,7 +298,6 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
           }
         },
         onAssistantTranscript: (text) => { sawSpeechPreview=false; setPreview(''); setInterim(''); addLine('assistant', text); },
-        onEndRequested: () => { void stopCall(); },
         onIdleCheck: () => { setDiagnostics(d=>[...d,{event:'idle',at:Date.now()}]); addLine('system', copy['callQuietCheck'] ?? ''); },
         onToolResult: (result) => {
           setDiagnostics(d=>[...d,{event:'tool',at:Date.now(),tool:result.name,code:result.code}]);
@@ -324,16 +323,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
               if(target)window.location.hash=target;
             }
           }
-          if(result.ok && result.name==='register_patient' && typeof result.output['patientId']==='string'){
-            setFormRevision(v=>v+1);setAntaraOpen(true);window.location.hash='patients?id='+result.output['patientId'];
-          }
-          if(result.ok && result.name==='open_new_case_form' && result.code==='NAVIGATING'){
-            const patient=result.output['patient_id'],kind=result.output['case_type'];
-            if(typeof patient==='string'&&typeof kind==='string'){setAntaraOpen(true);window.location.hash='case-history?'+new URLSearchParams({panel:'new-case',patient,kind}).toString();}
-          }
           if(result.ok && result.name==='generate_fixed_report')setFormRevision(v=>v+1);
-          // Show the finished report straight away.
-          if(result.ok && result.name==='generate_fixed_report' && typeof result.output['reportCaseId']==='string'){setAntaraOpen(true);window.location.hash='reports?id='+result.output['reportCaseId'];}
           if (result.ok && result.name === 'generate_fixed_report') setReportRevision(n => n + 1);
           if (result.ok && result.name === 'open_workspace_view' && result.code === 'NAVIGATING') {
             const requestedView = result.output['view'] === 'forms' ? 'case-history' : result.output['view'];
@@ -433,8 +423,6 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
   if (selected.icon === 'chats') { context.visibleCount = chats.length; context.selectedChat = !!selectedChat; }
   if (inCaseDetail) Object.assign(context, caseContext, { rows: [] });
   if (drawerCase) Object.assign(context, { view: 'forms', formId: drawerCase, formSection });
-  const screenPatient = panel === 'new-case' || panel === 'edit-patient' ? params.get('patient') : null;
-  if (screenPatient && !context.patientId) context.patientId = screenPatient;
   const onAntaraPage = selected.icon === 'voice';
   useEffect(() => { if (onAntaraPage) setAntaraOpen(false); }, [onAntaraPage]);
   const contextKey = JSON.stringify(context);
@@ -458,7 +446,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
   const closeDrawer = () => setPanel(null);
   const patientParam = params.get('patient');
   const returnToCase = params.get('return') === 'new-case';
-  const recordWorkflow = admin ? null : panel === 'new-case' ? <NewCaseFlow key={(patientParam ?? 'new')+'/'+(params.get('kind') ?? '')} copy={copy} page onClose={closeDrawer} {...(params.get('kind') ? { initialKind: params.get('kind')! } : {})}
+  const recordWorkflow = admin ? null : panel === 'new-case' ? <NewCaseFlow key={patientParam ?? 'new'} copy={copy} page onClose={closeDrawer}
       {...(patientParam ? { patientId: patientParam } : {})}
       onAddPatient={()=>setPanel({panel:'new-patient',return:'new-case'})}
       onCreated={id => { setFormSection('registration'); setFormRevision(v => v + 1); window.location.hash='case-history?id='+id; }} />

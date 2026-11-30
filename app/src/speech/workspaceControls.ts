@@ -78,7 +78,7 @@ export function createWorkspaceControls() {
         .map(node=>node.innerText.trim().slice(0,250)).filter(Boolean).slice(0,5);
       const capture=readCapture();
       const handoff=capture?{scope:capture.scope,patient:capture.patient,visit:capture.visit,mode:capture.mode,
-        next_question:capture.question,next_field:capture.nextPath,warnings:capture.warnings??[],
+        next_question:capture.question,next_field:capture.nextPath,
         recent_fields:capture.items.slice(0,8).map(({path,value,state})=>({path,value,state}))}:null;
       return {ok:true,code:'CONTROLS',output:{controls,messages,handoff,...(draft?{draft_scope:draft.dataset['draftScope'],case_type:draft.dataset['caseKind']}:{}),next_offset:offset+40<all.length?offset+40:null}};
     }

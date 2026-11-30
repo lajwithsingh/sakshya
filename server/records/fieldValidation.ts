@@ -23,7 +23,7 @@ const istTime=(raw:unknown)=>typeof raw==='string'
   ? Date.parse(/^\d{4}-\d\d-\d\d(?:T\d\d:\d\d(?::\d\d)?)?$/.test(raw)?(raw.includes('T')?raw:raw+'T00:00')+'+05:30':raw)
   : NaN;
 const firstNumber=(value:unknown)=>typeof value==='number'?value:typeof value==='string'?Number(value.match(/-?\d+(?:\.\d+)?/)?.[0]??NaN):NaN;
-const pressurePair=(value:unknown)=>typeof value==='string'?value.match(/(\d{2,3})\s*(?:\/|by|over)\s*(\d{2,3})/i):null;
+const pressurePair=(value:unknown)=>typeof value==='string'?value.match(/(\d{2,3})\s*\/\s*(\d{2,3})/):null;
 const eventTimes:Readonly<Record<string,string>>={
   'assault.incident_at':'The injury time','road_traffic.accident_at':'The accident time',
   'poisoning.exposure_at':'The exposure time','burns.incident_at':'The burn time',
@@ -70,7 +70,7 @@ export function fieldWarning(field:FormField,details:Readonly<Record<string,unkn
   }
   if(field.path==='observations.blood_pressure' || field.path==='maternal.blood_pressure'){
     const pair=pressurePair(value);
-    if(!pair)return Number.isFinite(firstNumber(value))?'Record blood pressure as systolic by diastolic, for example 120 by 80.':'';
+    if(!pair)return Number.isFinite(firstNumber(value))?'Record blood pressure as systolic/diastolic, for example 120/80.':'';
     const systolic=Number(pair[1]),diastolic=Number(pair[2]);
     if(systolic<=diastolic)return `Blood pressure ${systolic}/${diastolic} has a systolic value that is not above the diastolic. Check the order.`;
     if(systolic<50 || systolic>260 || diastolic<20 || diastolic>160)return `Blood pressure ${systolic}/${diastolic} is outside the usual range. Check the value.`;

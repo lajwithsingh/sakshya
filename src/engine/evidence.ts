@@ -63,11 +63,10 @@ const NATURE_WORDS: Record<string, RegExp> = {
 export function quoteSupportsValue(field: string, value: unknown, quote: string): boolean {
   const q = quote.toLowerCase().normalize('NFC');
   if (field === 'side') {
-    const side = String(value).toLowerCase();
-    const want = SIDE_WORDS[side];
+    const want = SIDE_WORDS[String(value)];
     if (!want || !want.test(q)) return false;
     // A quote that names two different sides is ambiguous ("left... nahi nahi, right"): re-ask, never guess.
-    return Object.entries(SIDE_WORDS).every(([k, re]) => k === side || k === 'bilateral' || side === 'bilateral' || !re.test(q));
+    return Object.entries(SIDE_WORDS).every(([k, re]) => k === value || k === 'bilateral' || value === 'bilateral' || !re.test(q));
   }
   if (field === 'length_cm' || field === 'width_cm' || field === 'depth_cm') {
     if (/\b(inch|inches|inchi|ft|feet|foot)\b|इंच/.test(q)) return false;          // never convert these units
@@ -79,7 +78,7 @@ export function quoteSupportsValue(field: string, value: unknown, quote: string)
     if (hasMm && !hasCm) return nums.some((n) => eq(n / 10));          // "5 mm" must arrive as 0.5
     return nums.some((n) => eq(n)) || (hasMm && nums.some((n) => eq(n / 10)));
   }
-  if (field === 'nature') return NATURE_WORDS[String(value).toLowerCase()]?.test(q) ?? false;
+  if (field === 'nature') return NATURE_WORDS[String(value)]?.test(q) ?? false;
   if (field === 'bns116_clause') return new RegExp(`(clause|khand|116)\\s*\\(?${value}\\)?\\b`).test(q);
   return true;
 }

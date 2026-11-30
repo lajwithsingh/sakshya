@@ -45,7 +45,10 @@ export function useFieldReview(scope:string,persist=false){
     change(field:FormField,previous:unknown,value:unknown,voice=isAntaraEntry(),quote=''){
       const current=entryFor(field);
       if(voice && !current?.pending){
-        const conflicting=previous!=null && previous!=='' && !same(field,previous,value);
+        // A spoken correction of a value Antara captured from speech replaces it; a spoken value that
+        // differs from a typed value still needs the practitioner to choose (e.g. 20% dictated vs 40% typed).
+        const previousWasSpoken=!!current && same(field,'confirmed' in current?current.confirmed:current.spoken,previous);
+        const conflicting=!previousWasSpoken && previous!=null && previous!=='' && !same(field,previous,value);
         put(field.path,{spoken:value,quote,order:Date.now(),recorded:field.dictated?.value,pending:conflicting,...(conflicting?{entered:previous,confirmed:previous}:{})});
         // Keep the existing entry visible until the practitioner reconciles the dictated value.
         return conflicting?previous:value;

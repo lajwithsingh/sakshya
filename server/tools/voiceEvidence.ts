@@ -55,15 +55,18 @@ export function resolveTimeEvidence(narration: string, proposed: unknown, datePa
   const quote = originalQuote(narration,proposed);
   let dateQuote = datePart === undefined ? undefined : originalQuote(narration,datePart);
   if (datePart !== undefined && !dateQuote) return null;
+  // "aaj subah 4:30 a.m." sent as the date with "4:30 a.m." as the clock: use the full phrase once.
+  let clockQuote = quote;
+  if (quote && dateQuote && dateQuote.includes(quote)) { clockQuote = dateQuote; dateQuote = undefined; }
   const requested = clinicalInstant(value,now) ?? (dateQuote && typeof value === 'string' ? clinicalInstant(dateQuote + ' ' + value,now) : null);
   if (!requested) return null;
-  if (quote) {
-    if(!spokenInstant(quote,now,dateQuote) && (!dateQuote || /^(?:the same day|same day|usi din|उसी दिन)$/iu.test(dateQuote)))
-      dateQuote=nearbyDate(narration,quote,now)??dateQuote;
-    const supported = spokenInstant(quote,now,dateQuote);
-    if (supported === requested) return { instant: requested, quote, ...(dateQuote ? {dateQuote} : {}) };
+  if (clockQuote) {
+    if(!spokenInstant(clockQuote,now,dateQuote) && (!dateQuote || /^(?:the same day|same day|usi din|उसी दिन)$/iu.test(dateQuote)))
+      dateQuote=nearbyDate(narration,clockQuote,now)??dateQuote;
+    const supported = spokenInstant(clockQuote,now,dateQuote);
+    if (supported === requested) return { instant: requested, quote: clockQuote, ...(dateQuote ? {dateQuote} : {}) };
     // A longer opening brief may include one explicit ISO timestamp among other words.
-    const iso = quote.match(/\b\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d{1,3})?)?(?:Z|[+-]\d\d:\d\d)?\b/gi);
+    const iso = clockQuote.match(/\b\d{4}-\d\d-\d\dT\d\d:\d\d(?::\d\d(?:\.\d{1,3})?)?(?:Z|[+-]\d\d:\d\d)?\b/gi);
     if (!dateQuote && iso?.length === 1 && clinicalInstant(iso[0],now) === requested) return { instant: requested, quote: iso[0]! };
     return null;
   }

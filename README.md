@@ -56,7 +56,7 @@ A **patient** can have several **cases**, and each case can have several **visit
 | Clinical rules and voice tools | Case-specific questions, field definitions, completeness checks, and actions available to Antara. [Clinical rules](rules/) · [Antenatal rules](server/records/antenatal.rules.json) · [Record tools](server/tools/records.ts) |
 | PostgreSQL 17 | Patient, staff, case, visit, audit, and report-version data. [Database schema](migrations/0001_single_organization.up.sql) |
 
-Compose runs two long-lived services, `demo` and `database`. A third service, `seed`, loads the fictional dataset on an empty database and then exits. Seeing `seed` exit with code 0 is expected. [Compose configuration](compose.yaml)
+Compose runs two long-lived services, `demo` and `database`. A third service, `seed`, loads the fictional dataset on an empty database and then exits. Seeing `seed` exit with code 0 is expected. [Compose configuration](docker-compose.yml)
 
 ## Local development
 

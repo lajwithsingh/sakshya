@@ -36,7 +36,7 @@ services:
       seed:
         condition: service_completed_successfully
     ports:
-      - "127.0.0.1:${MLC_PORT:-3000}:3000"
+      - "${MLC_PORT:-3000}:3000"
 
 volumes:
   records:

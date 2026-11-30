@@ -340,6 +340,7 @@ export async function startGeminiLive(
   let ready = false;
   let responseAudioStarted = false;
   let lastAudioAt = 0;
+  let lastPlaybackEnd = 0;
   let endRequested = false;
   let closedByClient = false;
   let reportedError = false;
@@ -383,8 +384,11 @@ export async function startGeminiLive(
       return;
     }
     if (event.type==='reply_check') { options.onReplyCheck?.(); return; }
-    if (event.type==='caption_final' && typeof event.text==='string') { options.onCaptionFinal?.(event.text); return; }
-    if (event.type === 'caption' && typeof event.text==='string') { options.onCaption?.(event.text); return; }
+    // Live captions come from the microphone. While Antara's reply is playing, and briefly after, the microphone hears
+    // her own voice from the speakers; those captions are echo, not the practitioner, so they are not shown.
+    const hearingEcho=()=>player.remaining()>0 || Date.now()-lastPlaybackEnd<900;
+    if (event.type==='caption_final' && typeof event.text==='string') { if(!hearingEcho())options.onCaptionFinal?.(event.text); return; }
+    if (event.type === 'caption' && typeof event.text==='string') { if(!hearingEcho())options.onCaption?.(event.text); return; }
     if (event.type === 'idle_check') { options.onIdleCheck?.(); return; }
     if (event.type === 'ready') {
       ready = true;
@@ -409,6 +413,7 @@ export async function startGeminiLive(
       lastAudioAt = Date.now();
       options.onState('processing');
       player.play(event.data);
+      lastPlaybackEnd=Date.now()+player.remaining();
       if (!responseAudioStarted) options.onReplyStart?.();
       responseAudioStarted = true;
       return;

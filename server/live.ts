@@ -495,6 +495,8 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
   let reorient = false;
   let browserClosed = false;
   let audioFrames = 0;
+  // When the browser will finish playing Antara's queued reply (24 kHz, 16-bit mono PCM).
+  let assistantAudioUntil = 0;
   // What Antara said most recently, so a plain "haan" can be matched to her own save question.
   let assistantSpeech = '';
   // A model turn that starts with no new input since its last finished turn is the model talking to itself
@@ -521,6 +523,8 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
         if (!options.resolveEndpoint) startCaptions = () => openCaptionStream(projectId,accessToken,location,
           (text, finalSegment) => {
             if (browser.readyState !== WebSocket.OPEN) return;
+            // Captions heard while Antara's reply is still playing are her own voice through the speakers: ignore them.
+            if (Date.now() < assistantAudioUntil + 900) return;
             if (finalSegment) sendBrowser(browser,{type:'caption_final',text:finalSegment});
             // Live captions only show what is being said; while the practitioner is speaking, no nudge may fire.
             else clearTimeout(quietTimer);
@@ -558,6 +562,11 @@ export function createGeminiLiveEvents(options: LiveEventOptions = {}): WSEvents
             }
             if (browserEvent.type === 'output_transcript' || browserEvent.type === 'turn_complete') newOfficerTurn = true;
             if (browserEvent.type === 'output_transcript') assistantSpeech = (assistantSpeech + ' ' + browserEvent.text).slice(-400);
+            if (browserEvent.type === 'audio') {
+              const seconds = (browserEvent.data.length * 3 / 4) / 2 / 24000;
+              assistantAudioUntil = Math.max(Date.now(), assistantAudioUntil) + seconds * 1000;
+            }
+            if (browserEvent.type === 'interrupted') assistantAudioUntil = 0;
             if (browserEvent.type === 'input_transcript') noteInput();
             if ((browserEvent.type === 'audio' || browserEvent.type === 'output_transcript') && !inputSinceTurn && !mutedTurn) {
               mutedTurn = true;

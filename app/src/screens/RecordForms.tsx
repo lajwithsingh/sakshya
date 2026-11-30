@@ -126,9 +126,9 @@ const noCount=()=>{};
  * New case in the right-side drawer (F34). Step 1 saves or picks the patient, so the patient is in the
  * register before any case detail is entered; step 2 records the encounter and creates the draft case.
  */
-export function NewCaseFlow({copy,patientId,onCreated,onClose,onAddPatient,companion,page=false}:{copy:Copy;patientId?:string;onCreated:(caseId:string)=>void;onClose:()=>void;onAddPatient:()=>void;companion?:ReactNode;page?:boolean}){
+export function NewCaseFlow({copy,patientId,initialKind,onCreated,onClose,onAddPatient,companion,page=false}:{copy:Copy;patientId?:string;initialKind?:string;onCreated:(caseId:string)=>void;onClose:()=>void;onAddPatient:()=>void;companion?:ReactNode;page?:boolean}){
   const [patient,setPatient]=useState<Patient|null>(null);
-  const [kind,setKind]=useState(workspace.role==='asha'?'antenatal':'assault');
+  const [kind,setKind]=useState(initialKind && kinds.includes(initialKind) && (workspace.role==='asha')===(initialKind==='antenatal') ? initialKind : workspace.role==='asha'?'antenatal':'assault');
   const [step,setStep]=useState(0),[fields,setFields]=useState<FormField[]>([]),[draft,setDraft]=useState<Record<string,unknown>>({});
   const [visitTime,setVisitTime]=useState(localDateTimeInput),[visitPlace,setVisitPlace]=useState<VisitPlace>(workspace.role==='asha'?'village':'hospital');
   const [visitSection,setVisitSection]=useState<VisitFormTab>('overview');
@@ -169,6 +169,8 @@ export function NewCaseFlow({copy,patientId,onCreated,onClose,onAddPatient,compa
     return field.group==='doses'||field.path==='maternal.doses';
   });
   const arrivalField=fields.find(f=>f.path==='encounter.arrived_at');
+  // Antara asks in the order the practitioner sees the tabs: Case information, then each visit tab.
+  const tabOrderedVisitFields=[...new Set([...visitFormTabs.flatMap(tab=>fieldsForVisitSection(tab)),...visitApplicable])];
   function updateFirstVisit(field:FormField,value:unknown){
     if(field.path==='encounter.arrived_at')setVisitTime(typeof value==='string'?(value.endsWith('Z')?localTime(value):value):'');
     setDraft(current=>setFieldValue(current,field.path,value));
@@ -214,7 +216,7 @@ export function NewCaseFlow({copy,patientId,onCreated,onClose,onAddPatient,compa
       {patient&&!loadingFields&&<VoiceDraft patient={patient.displayName} visit="Visit 1 · New case" reveal={path=>{
         const tab=path==='encounter.arrived_at'?'overview':sections.find(section=>fieldsForVisitSection(section).some(f=>f.path===path));
         if(tab){setStep(2);setVisitSection(tab);}else setStep(1);
-      }} kind={kind} scope={patient.id+kind} fields={[...details,...(arrivalField?[arrivalField]:[]),...visitApplicable]} details={draft} change={updateFirstVisit} review={review} arrival={visitTime}/> }
+      }} kind={kind} scope={patient.id+kind} fields={[...details,...(arrivalField?[arrivalField]:[]),...tabOrderedVisitFields]} details={draft} change={updateFirstVisit} review={review} arrival={visitTime}/> }
       <header className="case-details-page-head"><nav aria-label={copy['breadcrumbLabel']??'Breadcrumb'}><a href="#case-history">{copy['dashboardNavCases']}</a><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg><span aria-current="page">{copy['newCaseTitle']??'New case'}</span></nav><h1>{copy['caseDetails']??'Case details'}</h1></header>
       <nav className="case-details-tabs" role="tablist" aria-label={copy['caseDetailsSections']??'Case details sections'}>{formTabs.map((label,index)=><button key={label} type="button" role="tab" disabled={!canOpen(tabSteps[index]!)} aria-selected={step===tabSteps[index]} onClick={()=>setStep(tabSteps[index]!)}>{label}</button>)}</nav>
       <header className="case-details-hero"><div className="case-details-patient"><span className="case-details-avatar" aria-hidden="true">{patient?.profileImageUrl?<img src={patient.profileImageUrl} alt=""/>:personInitials(patient?.displayName||'New case')}</span><div><h2>{patient?.displayName??(copy['caseSelectPatient']??'Select patient')}</h2><p><strong>{patient?.patientNumber??(copy['caseNotCreated']??'Case not created')}</strong><i aria-hidden="true"/>{copy['library_'+kind]??kind}</p></div></div><div className="case-details-mode"><span>{copy['creating']??'Creating'}</span><strong>{copy['newCaseTitle']??'New case'}</strong></div></header>

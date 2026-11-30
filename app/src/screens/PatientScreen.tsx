@@ -324,6 +324,10 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
               if(target)window.location.hash=target;
             }
           }
+          if(result.ok && result.name==='open_new_case_form' && result.code==='NAVIGATING'){
+            const patient=result.output['patient_id'],kind=result.output['case_type'];
+            if(typeof patient==='string'&&typeof kind==='string'){setAntaraOpen(true);window.location.hash='case-history?'+new URLSearchParams({panel:'new-case',patient,kind}).toString();}
+          }
           if(result.ok && result.name==='generate_fixed_report')setFormRevision(v=>v+1);
           if (result.ok && result.name === 'generate_fixed_report') setReportRevision(n => n + 1);
           if (result.ok && result.name === 'open_workspace_view' && result.code === 'NAVIGATING') {
@@ -449,7 +453,7 @@ export function PatientScreen({ copy, ruleLibrary, caseDetail, defaultView, prof
   const closeDrawer = () => setPanel(null);
   const patientParam = params.get('patient');
   const returnToCase = params.get('return') === 'new-case';
-  const recordWorkflow = admin ? null : panel === 'new-case' ? <NewCaseFlow key={patientParam ?? 'new'} copy={copy} page onClose={closeDrawer}
+  const recordWorkflow = admin ? null : panel === 'new-case' ? <NewCaseFlow key={(patientParam ?? 'new')+'/'+(params.get('kind') ?? '')} copy={copy} page onClose={closeDrawer} {...(params.get('kind') ? { initialKind: params.get('kind')! } : {})}
       {...(patientParam ? { patientId: patientParam } : {})}
       onAddPatient={()=>setPanel({panel:'new-patient',return:'new-case'})}
       onCreated={id => { setFormSection('registration'); setFormRevision(v => v + 1); window.location.hash='case-history?id='+id; }} />

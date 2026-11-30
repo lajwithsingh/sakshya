@@ -107,7 +107,7 @@ export function recordToolsFor(workflows: readonly string[]): readonly ToolSchem
 export const recordToolDeclarations = recordToolsFor(clinicalWorkflows);
 export const controlDeclarations = [
   declaration('reveal_captured_field','Open the section containing a captured field or the next outstanding question in the inspected record.',{scope:{type:'STRING'},field_path:{type:'STRING'}},['scope','field_path']),
-  declaration('capture_draft_reading','Enter a dictated reading in the currently inspected case or visit draft, even on another tab. Supply original practitioner words supporting this field. This never submits the form.',{
+  declaration('capture_draft_reading','Enter a dictated reading in the currently inspected case or visit draft, even on another tab. Supply original practitioner words supporting this field. This never submits the form. For wounds, value is an array of rows using only these keys: type, region, side, length_cm, width_cm, depth_cm (number), depth_desc (words such as "muscle deep"), nature, weapon, age_desc.',{
     scope:{type:'STRING'},case_type:{type:'STRING'},field_path:{type:'STRING'},assessment_context:assessmentContext,value:{description:'Structured value in the form field type.'},evidence_quote:{type:'STRING'},date_quote:{type:'STRING'},
   },['scope','case_type','field_path','value','evidence_quote']),
   declaration('inspect_workspace_controls','List visible page buttons, fields, choices and row labels. Reinspect after navigation or activation. Pass next_offset for later controls.',{offset:{type:'INTEGER'}},[]),
@@ -116,6 +116,11 @@ export const controlDeclarations = [
 ];
 
 export const workspaceContextDeclaration = declaration('get_workspace_context', 'Read the current dashboard view, visible results, selection and filters. Use for any question about this screen, even after navigation.', {}, []);
+export const newCaseFormDeclaration = declaration('open_new_case_form',
+  'Open the New case form on screen for this patient and case type, so the practitioner watches the case fill in. Call it as soon as the patient and case type are known, before asking any other question. Then inspect_workspace_controls and capture every fact already said with capture_draft_reading.',{
+  patient_ref:{type:'STRING',description:'patient_ref from get_workspace_context or search_patients.'},
+  case_type:{type:'STRING',enum:[...clinicalWorkflows]},
+},['patient_ref','case_type']);
 export const endCallDeclaration = declaration('end_call',
   'End the voice call. Use only after the practitioner clearly says they are finished or asks to end the call, and only after you have saved anything pending and said a one-line goodbye.',{},[]);
 export const clinicalDestinations = ['assistant','forms','patients','case-history','reports'];
@@ -416,6 +421,7 @@ export function createRecordToolGateway(options: GatewayOptions) {
 
   const gateway = {
     discardBrief(){brief=undefined;},
+    patientIdFor(ref:string){return patients.get(ref);},
     async bindPatientProfile(id:string):Promise<Record<string,unknown>> {
       const profile = await options.repository.getPatient(options.principal,id).catch((error:unknown)=>{
         if(error instanceof Error && error.name==='AccessDeniedError')return null;

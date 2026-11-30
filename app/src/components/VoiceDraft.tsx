@@ -1,5 +1,5 @@
 import {CaptureMarker,capturedValue,type CaptureItem} from './VoiceCapture.tsx';
-import {useLayoutEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {getPath} from '../../../src/engine/rules.ts';
 import {setPath} from '../../../server/records/sections.ts';
 import {fieldProblem,fieldWarning} from '../../../server/records/fieldValidation.ts';
@@ -15,6 +15,8 @@ export function VoiceDraft({kind,scope,fields,details,change,review,arrival,pati
 }){
   const ref=useRef<HTMLSpanElement>(null);
   const [nonce]=useState(()=>crypto.randomUUID());
+  // While Antara asks about an unlikely value, keep that field on screen instead of moving to the next question.
+  const [heldPath,setHeldPath]=useState('');
   const token=nonce+'/'+scope;
   useLayoutEffect(()=>{
     const element=ref.current;
@@ -32,6 +34,7 @@ export function VoiceDraft({kind,scope,fields,details,change,review,arrival,pati
       change(field,next);
       if(next!==data.value)reveal(field.path);
       const warning=next===data.value?fieldWarning(field,proposed,arrival):'';
+      if(warning){setHeldPath(field.path);reveal(field.path);}else if(next===data.value)setHeldPath('');
       data.result={ok:true,code:next===data.value?'DRAFT_FIELD_ENTERED':'RESOLVE_FIELD_CONFLICT',...(warning?{output:{plausibility_warning:warning}}:{})};
     }
     element.addEventListener('antara-draft-entry',capture);
@@ -52,6 +55,11 @@ export function VoiceDraft({kind,scope,fields,details,change,review,arrival,pati
       state:entry?.pending?'Needs clarification':entry?'confirmed' in entry?'Corrected in draft':'In draft':'Saved'});
   }
   items.sort((a,b)=>b.order-a.order);
+  // Once Antara has filled anything, keep the screen on the tab of the next required question,
+  // so the practitioner always sees the section she is asking about.
+  const nextPath=next?.path??'';
+  const voiceActive=items.some(item=>item.state!=='Saved');
+  useEffect(()=>{if(nextPath && voiceActive && !heldPath)reveal(nextPath);},[nextPath,voiceActive,heldPath]);
   return <><span hidden ref={ref} data-draft-scope={token} data-case-kind={kind}/>
     <CaptureMarker summary={{scope:token,patient,visit,mode:'draft',items,question,nextPath:next?.path??''}} reveal={reveal}/></>;
 

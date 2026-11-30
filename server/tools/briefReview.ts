@@ -46,7 +46,8 @@ export function reviewField(field:FormField, proposal:Record<string,unknown>, tr
   if(field.path==='assault.injury_opinion' && !/\b(?:opinion|simple|grievous|nature|age|old|recent|reserved|rai|raay|umar|sadharan|gambhir)\b|राय|साधारण|गंभीर|उम्र|पुरान/iu.test(quote))return null;
   let value=proposal['value'];
   if(field.type==='text' && typeof value==='string'){
-    const stated=originalQuote(quote,value);
+    const spokenForms=[value,value.replace(/\s*\/\s*/g,' by '),value.replace(/\s*\/\s*/g,' over ')];
+    const stated=spokenForms.map(form=>originalQuote(quote,form)).find(Boolean)??null;
     if(field.supplemental && !stated && quote!==value.trim())return null;
     value=stated??quote;
   }
